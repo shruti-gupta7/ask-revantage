@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.22/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.22",
+  "version": "1.0.0",
+  "id": "${TEAMS_APP_ID}",
+  "packageName": "com.revantage.askrevantage",
+  "developer": {
+    "name": "Revantage",
+    "websiteUrl": "${APP_ORIGIN}",
+    "privacyUrl": "${APP_ORIGIN}/privacy",
+    "termsOfUseUrl": "${APP_ORIGIN}/terms"
+  },
+  "name": { "short": "Ask Revantage", "full": "Ask Revantage employee knowledge assistant" },
+  "description": {
+    "short": "One question. One place. One grounded answer.",
+    "full": "Ask Revantage helps employees find grounded answers, supporting sources, and approved action paths. The package can expose the existing web experience as a personal Teams tab. The same Copilot Studio agent should be published separately through the native Teams and Microsoft 365 channel."
+  },
+  "icons": { "outline": "icon-outline.png", "color": "icon-color.png" },
+  "accentColor": "#031730",
+  "staticTabs": [
+    {
+      "entityId": "ask-revantage-home",
+      "name": "Ask Revantage",
+      "contentUrl": "${APP_ORIGIN}",
+      "websiteUrl": "${APP_ORIGIN}",
+      "scopes": ["personal"]
+    }
+  ],
+  "permissions": [],
+  "validDomains": ["${APP_DOMAIN}"]
+}

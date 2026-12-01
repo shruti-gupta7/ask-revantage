@@ -48,6 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return <div className="app-shell">
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     {mobileOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside className={`sidebar ${collapsed ? "is-collapsed" : ""} ${mobileOpen ? "is-open" : ""}`}>
       <div className="sidebar-brand">
@@ -74,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <PanelIcon size={18}/><span className="nav-text">{collapsed ? "" : "Collapse"}</span>
       </button>
     </aside>
-    <main className="main-panel">
+    <main className="main-panel" id="main-content" tabIndex={-1}>
       <header className="topbar">
         <div className="topbar-left">
           <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><MenuIcon size={20}/></button>

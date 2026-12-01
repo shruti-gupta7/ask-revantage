@@ -13,10 +13,12 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (nex
 export function SettingsView() {
   const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
   const [translationAvailable, setTranslationAvailable] = useState(false);
+  const [serverTranslationAvailable, setServerTranslationAvailable] = useState(false);
 
   useEffect(() => {
     setPreferences(readPreferences());
     setTranslationAvailable(browserTranslationSupported());
+    fetch("/api/health", { cache: "no-store" }).then((response) => response.json()).then((value) => setServerTranslationAvailable(value?.integrations?.translation === "configured")).catch(() => setServerTranslationAvailable(false));
   }, []);
 
   function update(patch: Partial<AppPreferences>) {
@@ -58,9 +60,9 @@ export function SettingsView() {
       <article className="settings-card">
         <div className="settings-card-heading"><span className="settings-card-icon">文</span><div><h3>Language</h3><p>Translate questions and responses in the browser.</p></div></div>
         <label className="settings-field">Preferred language<select value={preferences.language} onChange={(event) => update({ language: event.target.value as AppLanguage })}>{languageOptions.map((language) => <option value={language.value} key={language.value}>{language.label}</option>)}</select></label>
-        <p className={`translation-status ${translationAvailable ? "is-ready" : ""}`}><CheckIcon size={14}/>{translationAvailable ? "Browser translation is available." : "English always works. Other languages require a browser with the built-in Translator API enabled."}</p>
+        <p className={`translation-status ${translationAvailable || serverTranslationAvailable ? "is-ready" : ""}`}><CheckIcon size={14}/>{translationAvailable ? "Private browser translation is available." : serverTranslationAvailable ? "Production server translation fallback is available." : "English always works. Other languages require a supported browser language pack; a production server fallback can be configured later."}</p>
       </article>
     </div>
-    <div className="accessibility-audit"><span>♿</span><div><strong>Accessibility audit</strong><p>Keyboard focus, semantic landmarks, status announcements, reduced motion, contrast, scalable text, voice alternatives, and read-aloud controls are built into this prototype. Test with NVDA/JAWS and axe DevTools before production rollout.</p></div></div>
+    <div className="accessibility-audit"><span aria-hidden="true">♿</span><div><strong>Accessibility audit</strong><p>WCAG 2.2 AA-oriented fixes include a skip link, visible focus, semantic landmarks, 44px targets, status announcements, reduced motion, contrast, scalable text, voice alternatives, and read-aloud controls. The package includes a manual audit matrix and requires NVDA, JAWS, VoiceOver, keyboard-only, zoom, and automated axe validation before production approval.</p></div></div>
   </section>;
 }

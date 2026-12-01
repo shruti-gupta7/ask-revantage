@@ -1,6 +1,6 @@
 {
   "name": "ask-revantage",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,7 +10,10 @@
     "build": "next build",
     "start": "next start",
     "verify:static": "node scripts/verify.mjs",
-    "verify": "npm run typecheck && npm run verify:static && npm run build"
+    "audit:a11y": "node scripts/a11y-static.mjs",
+    "check:config": "node scripts/check-config.mjs",
+    "package:teams": "node scripts/package-teams.mjs",
+    "verify": "npm run typecheck && npm run verify:static && npm run audit:a11y && npm run build"
   },
   "dependencies": {
     "next": "16.4.5",

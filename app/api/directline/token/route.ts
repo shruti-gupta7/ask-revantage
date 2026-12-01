@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { enforceRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
+import { recordEvent } from "@/lib/telemetry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +14,12 @@ async function safeDetails(response: Response) {
 }
 
 export async function POST(request: Request) {
+  const limit = enforceRateLimit(request, "directline-token", 20, 60_000);
+  if (!limit.allowed) {
+    await recordEvent({ name: "directline.token", category: "security", outcome: "blocked" });
+    return NextResponse.json({ error: "Too many conversation requests. Try again shortly." }, { status: 429, headers: rateLimitHeaders(limit) });
+  }
+  const startedAt = Date.now();
   const secret = (process.env.DIRECT_LINE_SECRET || process.env.COPILOT_STUDIO_DIRECT_LINE_SECRET || "").trim();
   if (!secret) return NextResponse.json({ error: "Direct Line is not configured on the server." }, { status: 503 });
 
@@ -58,11 +66,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Copilot Studio returned an invalid conversation pairing." }, { status: 502 });
   }
 
+  await recordEvent({ name: "directline.token", category: "chat", outcome: "success", durationMs: Date.now() - startedAt });
   return NextResponse.json({
     token: started.token,
     conversationId: started.conversationId,
     expires_in: started.expires_in || generated.expires_in || 1800,
     streamUrl: started.streamUrl,
     userId,
-  }, { headers: { "cache-control": "no-store, max-age=0" } });
+  }, { headers: { ...rateLimitHeaders(limit), "cache-control": "no-store, max-age=0" } });
 }

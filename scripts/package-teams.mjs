@@ -1,0 +1,25 @@
+import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+
+const appId = process.env.TEAMS_APP_ID || "";
+const origin = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
+if (!/^[0-9a-fA-F-]{36}$/.test(appId)) throw new Error("Set TEAMS_APP_ID to the Microsoft Teams app registration GUID.");
+if (!origin.startsWith("https://")) throw new Error("Set NEXT_PUBLIC_SITE_URL to the deployed HTTPS origin.");
+const domain = new URL(origin).hostname;
+const root = resolve(process.cwd());
+const out = resolve(root, "dist/teams-package");
+await rm(out, { recursive: true, force: true });
+await mkdir(out, { recursive: true });
+const template = await readFile(resolve(root, "teams/manifest.template.json"), "utf8");
+const manifest = template.replaceAll("${TEAMS_APP_ID}", appId).replaceAll("${APP_ORIGIN}", origin).replaceAll("${APP_DOMAIN}", domain);
+JSON.parse(manifest);
+await writeFile(resolve(out, "manifest.json"), manifest);
+await copyFile(resolve(root, "teams/icon-color.png"), resolve(out, "icon-color.png"));
+await copyFile(resolve(root, "teams/icon-outline.png"), resolve(out, "icon-outline.png"));
+await mkdir(resolve(root, "dist"), { recursive: true });
+const target = resolve(root, "dist/ask-revantage-teams-app.zip");
+await rm(target, { force: true });
+const result = spawnSync("python3", ["-m", "zipfile", "-c", target, "manifest.json", "icon-color.png", "icon-outline.png"], { cwd: out, stdio: "inherit" });
+if (result.status !== 0) throw new Error("Teams package creation failed. Python 3 is required in Codespaces.");
+console.log(`Created ${target}`);

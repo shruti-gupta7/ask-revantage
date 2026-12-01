@@ -30,12 +30,38 @@ const required = [
   "app/api/actions/submit/route.ts",
   "app/api/feedback/route.ts",
   "app/(workspace)/settings/page.tsx",
+  "app/api/health/route.ts",
+  "app/api/telemetry/route.ts",
+  "app/api/admin/insights/route.ts",
+  "app/api/sources/search/route.ts",
+  "app/api/translate/route.ts",
+  "app/error.tsx",
+  "app/global-error.tsx",
+  "app/not-found.tsx",
+  "app/loading.tsx",
+  "lib/rate-limit.ts",
+  "lib/telemetry.ts",
+  "lib/graph.ts",
+  "lib/server-translation.ts",
+  "scripts/a11y-static.mjs",
+  "scripts/check-config.mjs",
+  "scripts/package-teams.mjs",
+  "teams/manifest.template.json",
+  "teams/icon-color.png",
+  "teams/icon-outline.png",
+  "docs/PHASE3_SETUP.md",
+  "docs/CONFIGURATION.md",
+  "docs/TEAMS_DEPLOYMENT.md",
+  "docs/SOURCE_GATEWAY_CONTRACT.md",
+  "docs/TELEMETRY.md",
+  "docs/ACCESSIBILITY.md",
+  "docs/SECURITY_AND_OPERATIONS.md",
+  "docs/LIVE_VS_SCAFFOLD.md",
 ];
 await Promise.all(required.map((path) => access(path)));
 
 const obsolete = [
   "app/api/requests",
-  "app/api/sources",
   "components/workspace-shell.tsx",
   "context/chat-context.tsx",
   "lib/direct-line-client.ts",
@@ -91,7 +117,7 @@ if (!chat.includes("shimmer-text") || !chat.includes("mic-button") || !chat.incl
 if (!chat.includes("FeedbackModal") || !feedbackModal.includes("Optional comment") || !feedbackRoute.includes("POWER_AUTOMATE_FEEDBACK_WEBHOOK_URL")) throw new Error("Feedback flow is incomplete");
 if (!chat.includes("ActionModal") || !["ticket", "leave", "cab", "confirmed: true"].every((value) => actionModal.includes(value))) throw new Error("Employee action confirmation flows are incomplete");
 if (!actionRoute.includes("POWER_AUTOMATE_HR_IT_WEBHOOK_URL") || !actionRoute.includes("simulated: true") || !actionRoute.includes("confirmed !== true")) throw new Error("Safe Power Automate action bridge is incomplete");
-if (!settings.includes("Text size") || !settings.includes("Browser translation") || !chat.includes("translateText")) throw new Error("Accessibility settings or browser translation is incomplete");
+if (!settings.includes("Text size") || !settings.includes("translationAvailable") || !chat.includes("translateText")) throw new Error("Accessibility settings or browser translation is incomplete");
 if (!envExample.includes("POWER_AUTOMATE_CAB_WEBHOOK_URL") || !envExample.includes("POWER_AUTOMATE_WEBHOOK_AUTH_TOKEN")) throw new Error("Power Automate environment documentation is incomplete");
 if (!chat.includes("clearPersistedSession") || !chat.includes("isRecoverableDirectLineError")) throw new Error("Persisted-session recovery is missing");
 if (!types.includes("userId: string") || !directline.includes("from: { id: session.userId")) throw new Error("Direct Line user/token pairing is missing");
@@ -105,4 +131,29 @@ if (!knowledge.includes("document-main-link") || !knowledge.includes("without a 
 if (!sourceLinks.includes("new URL") || !sourceLinks.includes("downloadUrl")) throw new Error("Source URL validation is incomplete");
 if (!["Revantage_Cab_and_Office_Transport_Policy.pdf", "Revantage_Leave_and_Time_Off_Policy.pdf", "Revantage_Travel_and_Expense_Policy.pdf", "localKnowledgeUrl"].every((value) => sourceLinks.includes(value))) throw new Error("Bundled knowledge citation mapping is incomplete");
 if (!shell.includes("ask-revantage-wordmark-full.png")) throw new Error("Complete navbar logo is not configured");
+if (pkg.version !== "6.0.0" || !pkg.scripts?.["package:teams"] || !pkg.scripts?.["audit:a11y"]) throw new Error("Phase 3 package metadata is incomplete");
+const [healthRoute, telemetryRoute, insightsRoute, sourceRoute, translationRoute, rateLimit, telemetry, graph, browserTranslation, nextConfig, teamsManifest, readme] = await Promise.all([
+  readFile("app/api/health/route.ts", "utf8"),
+  readFile("app/api/telemetry/route.ts", "utf8"),
+  readFile("app/api/admin/insights/route.ts", "utf8"),
+  readFile("app/api/sources/search/route.ts", "utf8"),
+  readFile("app/api/translate/route.ts", "utf8"),
+  readFile("lib/rate-limit.ts", "utf8"),
+  readFile("lib/telemetry.ts", "utf8"),
+  readFile("lib/graph.ts", "utf8"),
+  readFile("lib/browser-translation.ts", "utf8"),
+  readFile("next.config.mjs", "utf8"),
+  readFile("teams/manifest.template.json", "utf8"),
+  readFile("README.md", "utf8"),
+]);
+if (!healthRoute.includes("safeRuntimeStatus") || !telemetryRoute.includes("recordEvent") || !insightsRoute.includes("telemetryInsights")) throw new Error("Health or centralized analytics scaffolding is incomplete");
+if (!rateLimit.includes("enforceRateLimit") || !tokenRoute.includes("directline-token") || !actionRoute.includes("employee-actions")) throw new Error("Rate-limit hooks are incomplete");
+if (!telemetry.includes("TELEMETRY_SINK_URL") || !admin.includes("Operations &amp; diagnostics")) throw new Error("Admin telemetry insights are incomplete");
+if (!graph.includes("SOURCE_GATEWAY_URL") || !graph.includes("requirePermissionCheck") || !sourceRoute.includes("searchSourceGateway")) throw new Error("Permission-aware source gateway contract is incomplete");
+if (!browserTranslation.includes("translateWithServer") || !translationRoute.includes("translateOnServer")) throw new Error("Production multilingual fallback is incomplete");
+if (!nextConfig.includes("Content-Security-Policy") || !nextConfig.includes("teams.microsoft.com") || !nextConfig.includes("Strict-Transport-Security")) throw new Error("Security headers or Teams frame readiness are incomplete");
+if (!teamsManifest.includes("${TEAMS_APP_ID}") || !teamsManifest.includes("staticTabs")) throw new Error("Teams manifest template is incomplete");
+if (!shell.includes("skip-link") || !readme.includes("not implemented in Phase 3")) throw new Error("Accessibility or scope documentation is incomplete");
+const productionCode = [healthRoute, telemetryRoute, insightsRoute, sourceRoute, translationRoute, rateLimit, telemetry, graph, browserTranslation, nextConfig].join("\n");
+if (/ENTRA_|microsoft-entra|verifyEntra/i.test(productionCode)) throw new Error("Entra ID implementation is out of Phase 3 scope");
 console.log("Static verification passed.");

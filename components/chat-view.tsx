@@ -9,6 +9,7 @@ import { FeedbackModal } from "@/components/feedback-modal";
 import { BotIcon, CalendarIcon, CarIcon, DownloadIcon, MicIcon, OpenIcon, RefreshIcon, SendIcon, ThumbDownIcon, ThumbUpIcon, TicketIcon } from "@/components/icons";
 import { MarkdownMessage } from "@/components/markdown-message";
 import { BrowserTranslationUnavailableError, translateText } from "@/lib/browser-translation";
+import { trackClientEvent } from "@/lib/client-telemetry";
 import { askCopilot, createDirectLineSession, isRecoverableDirectLineError } from "@/lib/directline";
 import { defaultPreferences, localeFor, PREFERENCES_EVENT, readPreferences } from "@/lib/preferences";
 import type { AppPreferences } from "@/lib/preferences";
@@ -146,6 +147,8 @@ export function ChatView() {
   async function submitQuestion(question: string) {
     const value = question.trim();
     if (!value || waiting) return;
+    const startedAt = performance.now();
+    trackClientEvent("chat.question", "chat", "success", { language: preferences.language, characters: value.length });
     const userMessage: ChatMessage = { id: crypto.randomUUID(), role: "user", text: value, createdAt: new Date().toISOString() };
     setMessages((current) => [...current, userMessage]); setInput(""); setWaiting(true); setTriviaIndex(0); setProgressText("Finding the best answer…"); setTransport(undefined); setVoiceError("");
     const controller = new AbortController(); abortRef.current = controller;
@@ -173,11 +176,13 @@ export function ChatView() {
       }
       const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: "assistant", text: displayAnswer, sources: answer.sources, createdAt: new Date().toISOString() };
       setMessages((current) => [...current, assistantMessage]);
+      trackClientEvent("chat.answer", "chat", "success", { language: preferences.language, sourceCount: answer.sources.length, transport: transport || "unknown" }, Math.round(performance.now() - startedAt));
       speakAnswer(displayAnswer);
     } catch (error) {
       if ((error as Error).name !== "AbortError") {
         if (isRecoverableDirectLineError(error)) { sessionRef.current = null; clearPersistedSession(); }
-        const text = error instanceof BrowserTranslationUnavailableError ? "Browser translation is not available. Choose English in App Settings or use a browser with the built-in Translator API enabled." : (error as Error).message || "I could not complete that request. Please try again.";
+        trackClientEvent("chat.answer", "chat", "failure", { language: preferences.language }, Math.round(performance.now() - startedAt));
+        const text = error instanceof BrowserTranslationUnavailableError ? "Translation is not available for this language. Choose English, prepare a supported browser language pack, or ask an administrator to configure the production translation fallback." : (error as Error).message || "I could not complete that request. Please try again.";
         setMessages((current) => [...current, { id: crypto.randomUUID(), role: "assistant", text, createdAt: new Date().toISOString() }]);
       }
     } finally { setWaiting(false); abortRef.current = null; }

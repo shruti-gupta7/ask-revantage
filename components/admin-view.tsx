@@ -21,6 +21,21 @@ type SourceType = {
   fields: ConnectorField[];
 };
 
+type RuntimeHealth = {
+  checkedAt: string;
+  version: string;
+  environment: string;
+  integrations: Record<string, "configured" | "prototype" | "browser" | "missing">;
+};
+
+type ServerInsights = {
+  storage: "central-sink" | "server-memory-prototype";
+  events: number;
+  last24Hours: number;
+  failures: number;
+  topEvents: Array<{ name: string; count: number }>;
+};
+
 const CONNECTED_KEY = "ask-revantage-demo-connectors-v2";
 const sourceTypes: SourceType[] = [
   {
@@ -92,12 +107,14 @@ function readConnected() {
 export function AdminView() {
   const [connected, setConnected] = useState<string[]>(["copilot"]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [runtimeReady, setRuntimeReady] = useState<boolean | null>(null);
   const [status, setStatus] = useState("");
+  const [health, setHealth] = useState<RuntimeHealth | null>(null);
+  const [insights, setInsights] = useState<ServerInsights | null>(null);
 
   useEffect(() => {
     setConnected(readConnected());
-    fetch("/api/admin/sources", { cache: "no-store" }).then((response) => response.json()).then((value) => setRuntimeReady(Boolean(value.configured))).catch(() => setRuntimeReady(false));
+    fetch("/api/health", { cache: "no-store" }).then((response) => response.json()).then(setHealth).catch(() => setHealth(null));
+    fetch("/api/admin/insights", { cache: "no-store" }).then((response) => response.json()).then(setInsights).catch(() => setInsights(null));
   }, []);
 
   const selected = useMemo(() => sourceTypes.find((source) => source.key === selectedKey) || null, [selectedKey]);
@@ -120,9 +137,22 @@ export function AdminView() {
   return <section className="page-content admin-page">
     <div className="page-heading"><div><span className="eyebrow">KNOWLEDGE OPERATIONS</span><h2>Admin Dashboard</h2><p>Review integration readiness and configure prototype knowledge-source connections.</p></div><span className="admin-avatar">AM</span></div>
     <div className="status-grid">
-      <article className="stat-card"><span>Copilot Studio</span><strong>Configured</strong><p>Server-started Direct Line conversation</p></article>
-      <article className="stat-card"><span>Source management API</span><strong>{runtimeReady === null ? "Checking" : runtimeReady ? "Configured" : "Prototype"}</strong><p>{runtimeReady ? "External source API available" : "Connector choices are simulated locally"}</p></article>
-      <article className="stat-card"><span>Available connectors</span><strong>{sourceTypes.length}</strong><p>Local Microsoft-style product icons</p></article>
+      <article className="stat-card"><span>Copilot Studio</span><strong>{health?.integrations.directLine === "configured" ? "Configured" : "Needs setup"}</strong><p>Server-started Direct Line conversation</p></article>
+      <article className="stat-card"><span>Source gateway</span><strong>{health?.integrations.sourceGateway === "configured" ? "Configured" : "Prototype"}</strong><p>Permission checks stay in the approved gateway</p></article>
+      <article className="stat-card"><span>Telemetry</span><strong>{insights?.storage === "central-sink" ? "Central" : "Prototype"}</strong><p>{insights ? `${insights.events} sanitized server events` : "Checking diagnostics"}</p></article>
+      <article className="stat-card"><span>Runtime</span><strong>{health ? "Healthy" : "Checking"}</strong><p>{health ? `v${health.version} · ${health.environment}` : "Waiting for status"}</p></article>
+    </div>
+    <div className="source-panel operations-panel">
+      <div className="panel-heading"><div><h3>Operations &amp; diagnostics</h3><p>Sanitized server-side signals complement the original browser insights. No question or answer text is collected by default.</p></div><span className="prototype-badge">{insights?.storage === "central-sink" ? "Central sink" : "Safe fallback"}</span></div>
+      <div className="status-grid compact-status-grid">
+        <article className="stat-card"><span>Events in this runtime</span><strong>{insights?.events ?? "—"}</strong><p>{insights?.last24Hours ?? 0} in the last 24 hours</p></article>
+        <article className="stat-card"><span>Failures or blocks</span><strong>{insights?.failures ?? "—"}</strong><p>Use the central sink for durable reporting</p></article>
+        <article className="stat-card"><span>Translation</span><strong>{health?.integrations.translation === "configured" ? "Server ready" : "Browser"}</strong><p>English-only agent compatibility preserved</p></article>
+      </div>
+      <div className="diagnostic-list" aria-label="Integration diagnostics">
+        {health ? Object.entries(health.integrations).map(([name, value]) => <div className="diagnostic-row" key={name}><span>{name.replace(/([A-Z])/g, " $1")}</span><strong className={`diagnostic-state is-${value}`}>{value}</strong></div>) : <p role="status">Checking integration diagnostics…</p>}
+      </div>
+      {insights?.topEvents?.length ? <div className="insight-events"><h4>Top server events</h4>{insights.topEvents.map((event) => <div key={event.name}><span>{event.name}</span><strong>{event.count}</strong></div>)}</div> : <p className="settings-note">Server events will appear here after chat, feedback, action, translation, or source activity.</p>}
     </div>
     <div className="source-panel">
       <div className="panel-heading"><div><h3>Add a knowledge source</h3><p>Select a connector to open its setup form. Hackathon saves are clearly marked as simulated.</p></div><span className="prototype-badge">Hackathon prototype</span></div>
@@ -153,7 +183,7 @@ export function AdminView() {
             {field.help && <small>{field.help}</small>}
           </div>)}
         </div>
-        <div className="connector-security-note"><strong>No secrets in the browser.</strong> This form records only a simulated connector state for the hackathon. Production credentials, consent, file transfer and ingestion must run through approved server-side services.</div>
+        <div className="connector-security-note"><strong>No secrets in the browser.</strong> This form records only a simulated connector state for the hackathon. Production SharePoint and OneDrive discovery must use the approved source gateway, which enforces source permissions, DLP, audit, and allowed-site scope before returning metadata.</div>
         <div className="connector-actions"><button className="button ghost" type="button" onClick={() => setSelectedKey(null)}>Cancel</button><button className="connector-save" type="submit">Save prototype configuration</button></div>
         {status && <p className="connection-status" role="status"><CheckIcon size={15}/>{status}</p>}
       </form>}
