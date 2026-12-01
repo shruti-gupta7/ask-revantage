@@ -1,6 +1,6 @@
 # Ask Revantage
 
-Ask Revantage is a responsive internal knowledge-assistant demonstration built with Next.js and Microsoft Copilot Studio. The custom chat UI obtains a short-lived Direct Line conversation token from a server-only route, waits for a substantive final answer, and collects source metadata returned with grounded responses.
+Ask Revantage is a responsive internal knowledge-assistant demonstration built with Next.js and Microsoft Copilot Studio. The custom chat UI obtains a short-lived Direct Line conversation token from a server-only route, receives activities over WebSocket with an HTTP watermark-polling fallback, waits for a substantive final answer, and collects source metadata returned with grounded responses.
 
 > All People Directory records, addresses, and source-configuration actions are fictional demonstration data. The source selector does not claim that ingestion occurred.
 
@@ -10,8 +10,14 @@ Ask Revantage is a responsive internal knowledge-assistant demonstration built w
 - Centered first-screen welcome state with the complete Ask Revantage logo, the greeting **Hey Shruti! How can I help you today?**, three suggested prompts, and a large composer. The full chat appears only after the first prompt is submitted, with a smooth reveal that respects reduced-motion settings.
 - Large, responsive chat workspace that uses the available browser area at 100% zoom.
 - Three suggested next-question prompts inside the chat window. They remain visible after each answer and adapt to cab, leave, or travel topics.
-- Visible loader and policy trivia that rotates every four seconds while the answer is prepared.
-- Direct Line token generation followed by explicit conversation start, user/token/conversation pairing, proactive token refresh, watermark polling, stale-session recovery, and a three-minute final-answer window.
+- A readable shimmer loader and policy trivia that rotates every four seconds while the answer is prepared. Intermediate Copilot progress activities update the loader without ending the answer early.
+- Direct Line token generation followed by explicit conversation start, user/token/conversation pairing, proactive token refresh, WebSocket activity delivery, watermark polling fallback, stale-session recovery, and a three-minute final-answer window.
+- Copilot-style microphone and send controls appear together in both composers, with the microphone immediately to the left of send. Enter submits and Shift+Enter adds a line.
+- Browser speech recognition, persistent input focus, scalable text, high contrast, dyslexia-friendly typography, screen-reader status settings, read-aloud controls, and light/dark themes.
+- English-only Copilot Studio bridge with optional browser-native translation for French, Hindi, German, Japanese and Mandarin. Questions are translated to English before sending; answers are translated back in the browser.
+- Thumbs-up feedback and a thumbs-down modal that records a reason and optional comment.
+- Integration-ready HR/IT ticket, leave application and cab booking flows. Every flow validates required fields and shows a review screen with an explicit confirmation button before submission.
+- Server-only Power Automate webhook forwarding with per-action endpoints, a shared fallback endpoint, optional authorization header, timeouts, and a safe prototype result when no webhook is configured.
 - Secure GitHub-Flavored Markdown rendering for Copilot responses, including headings, emphasis, lists, tables, paragraphs, code, blockquotes, and safe links. Raw HTML is skipped and unsafe URL schemes are rejected.
 - Citation parsing across Direct Line activity entities, attachments, channel data, markdown links, and nested schema.org citation/appearance records. Copilot-returned HTTP(S) document URLs are preserved rather than reconstructed from filenames.
 - Clickable source-document cards with explicit **Open** actions. PDF sources use a recognizable PDF icon and open in a new tab. Real Copilot URLs take priority. Known fictional demo filenames use an explicit allowlist that resolves to the matching PDF under `public/knowledge/`.
@@ -45,6 +51,14 @@ Create `.env.local` for local development. In Vercel, add the same sensitive val
 DIRECT_LINE_SECRET=<Copilot Studio Direct Line web-channel secret>
 DIRECT_LINE_TRUSTED_ORIGINS=http://localhost:3000,https://your-app.vercel.app
 NEXT_PUBLIC_SITE_URL=https://your-app.vercel.app
+
+# Optional Power Automate workflows. Leave blank for the safe prototype fallback.
+POWER_AUTOMATE_ACTION_WEBHOOK_URL=
+POWER_AUTOMATE_HR_IT_WEBHOOK_URL=
+POWER_AUTOMATE_LEAVE_WEBHOOK_URL=
+POWER_AUTOMATE_CAB_WEBHOOK_URL=
+POWER_AUTOMATE_FEEDBACK_WEBHOOK_URL=
+POWER_AUTOMATE_WEBHOOK_AUTH_TOKEN=
 ```
 
 The token route also accepts the legacy `COPILOT_STUDIO_DIRECT_LINE_SECRET` variable name, but `DIRECT_LINE_SECRET` is the preferred name.
@@ -133,13 +147,15 @@ Production work should add enterprise authentication, delegated authorization, t
 - The Direct Line secret is read only in `app/api/directline/token/route.ts`.
 - The server generates a user-bound token and immediately starts that exact reserved conversation before returning the paired conversation ID, short-lived token, and normalized Direct Line user ID to the browser.
 - The browser refreshes the same conversation token before expiry. A refreshed token is rejected if its conversation ID does not match.
-- HTTP activity polling uses the documented conversation activities URL and replays the exact watermark. It does not reuse expired WebSocket stream URLs.
+- WebSocket is the primary activity path. The client also polls the documented activities URL with the exact watermark, uses faster polling after a socket closes, and requests a replacement stream URL once before continuing on HTTP.
+- Informative, typing, streaming and progress-labelled activities can update the processing label but never become the final answer. Final text is accepted after an explicit completion signal or a quiet period following the last substantive message.
 - Invalid legacy, expired, incomplete, unauthorized, or missing persisted sessions are cleared as a unit and restarted once; a new token is never attached to an old conversation ID.
 - `DIRECT_LINE_TRUSTED_ORIGINS` can restrict token creation to named origins.
 - Token responses are marked `no-store`.
 - Source links use a valid Copilot-provided HTTP(S) URL when present. If Copilot returns only a filename, Chat and Knowledge Library can resolve only the known fictional filenames in the explicit local allowlist. Unknown filenames never become guessed links.
 - Markdown HTML is skipped, external images are not loaded, and links are restricted to HTTP, HTTPS, `mailto:`, or same-page anchors as appropriate.
 - Admin source selections and non-sensitive form fields are a clearly labelled browser-only hackathon simulation unless a real API is connected. Connector forms never request secrets; production credentials belong in approved server-side services.
+- Action forms require server-side field validation and `confirmed: true`. Power Automate URLs and optional authorization tokens remain server-side. When no webhook is configured, no external request is made.
 
 ## Verification
 
@@ -155,10 +171,48 @@ npm run build
 
 This hackathon prototype was developed with AI assistance. Human reviewers remain responsible for code review, environment configuration, source permissions, production security, policy accuracy, and deployment approval.
 
-## Frontend multilingual translation bridge
 
-Copilot Studio remains English-only in this architecture. For supported desktop browsers, Ask Revantage uses the browser built-in Translator API on-device:
+## Copilot Studio and Direct Line configuration
 
-`user text/speech -> browser detect/translate to English -> Copilot Studio -> English grounded answer -> browser translate to selected UI language`
+1. Publish the Copilot Studio agent before testing the custom UI.
+2. Add or enable the **Mobile app** / Direct Line channel for the agent and copy one Direct Line secret.
+3. Store that secret only as `DIRECT_LINE_SECRET` in `.env.local` and in Vercel Project Settings → Environment Variables. Never prefix it with `NEXT_PUBLIC_`.
+4. Set `DIRECT_LINE_TRUSTED_ORIGINS` to the exact localhost and Vercel origins that may request browser tokens.
+5. Redeploy after changing a Vercel secret. Start a new conversation in the app so the browser does not reuse an old session.
+6. Keep the agent response language as English. The app performs optional input/output translation in a supported browser; there is no Copilot Studio language-setting dependency.
+7. The agent may emit informative or progress messages. The client displays those in the loader and waits for an explicit completion signal or a substantive-message quiet period before closing the response.
 
-Source filenames and citation URLs remain outside translation. No translation API key is required. Language packs are prepared on-device from App Settings. Because the built-in Translator API has limited browser availability, English remains the fallback when translation is unsupported.
+## Power Automate configuration
+
+Create up to four cloud flows using **When an HTTP request is received**:
+
+- HR / IT ticket flow
+- Leave application flow
+- Cab booking flow
+- Feedback flow
+
+Use the generated HTTP POST URL as the corresponding server environment variable. `POWER_AUTOMATE_ACTION_WEBHOOK_URL` can be used as a single shared router flow instead of three action-specific flows. Action-specific variables take precedence.
+
+The action payload contains:
+
+```json
+{
+  "source": "Ask Revantage",
+  "version": "5.0.0",
+  "actionType": "ticket | leave | cab",
+  "reference": "TKT-… | LEV-… | CAB-…",
+  "confirmedAt": "ISO-8601 timestamp",
+  "requester": { "displayName": "Shruti Gupta" },
+  "data": { "validated form fields": "…" }
+}
+```
+
+The feedback payload contains `source`, `reference`, `submittedAt`, `messageId`, `rating`, `reason`, and optional `comment`. Configure the flow to return HTTP 2xx. It may return `{ "reference": "your-system-id" }`; otherwise the app keeps its generated reference.
+
+If your endpoint validates a bearer token, set `POWER_AUTOMATE_WEBHOOK_AUTH_TOKEN`. For production, prefer a managed API or Azure API Management in front of the flow, rotate credentials, use Entra ID where supported, verify the authenticated employee on the server, add audit logging and DLP controls, and do not treat the prototype display name as identity proof.
+
+When no webhook is configured, the server intentionally makes no external request and returns a clearly labelled simulated reference. This keeps the prototype safe while preserving the full review-and-confirm experience.
+
+## Browser translation notes
+
+The built-in Translator API is experimental and browser-dependent. English always works. For another language, use a browser version that exposes `window.Translator` (or the earlier `window.ai.translator` shape) and enable the browser's on-device translation feature if required. The app does not send text to a third-party translation service and does not require an API key. If translation is unavailable, the app does not silently claim that the English-only agent received a translated question.

@@ -1,11 +1,66 @@
 "use client";
-import {useEffect,useState} from "react"; import {MoonIcon,SunIcon,MicIcon,VolumeIcon} from "@/components/icons"; import {useSettings,type UiLanguage,type TextScale} from "@/components/settings-context";
-const langs:[UiLanguage,string][]=[["en-US","English"],["hi-IN","हिन्दी (Hindi)"],["fr-FR","Français"],["de-DE","Deutsch"],["ja-JP","日本語"],["zh-CN","中文 (Mandarin)"]];
-export function SettingsView(){const s=useSettings(),[capture,setCapture]=useState(false),[translationStatus,setTranslationStatus]=useState("");useEffect(()=>{if(!capture)return;const f=(e:KeyboardEvent)=>{if(e.key.length===1){e.preventDefault();s.setVoiceHotkey(e.key.toUpperCase());setCapture(false)}};window.addEventListener("keydown",f);return()=>window.removeEventListener("keydown",f)},[capture,s]);return <section className="settings-page"><header className="settings-hero"><span>Preferences</span><h1>App Settings</h1><p>Personalize Ask Revantage for comfort, voice, language and accessibility.</p></header><div className="settings-grid">
-<Card title="Appearance" desc="Choose the visual theme."><div className="segmented"><button aria-pressed={!s.dark} onClick={()=>s.setDark(false)}><SunIcon size={16}/>Light</button><button aria-pressed={s.dark} onClick={()=>s.setDark(true)}><MoonIcon size={16}/>Dark</button></div></Card>
-<Card title="Display & readability" desc="Make every screen comfortable to read."><label className="field-label">Text size<select value={s.textScale} onChange={e=>s.setTextScale(e.target.value as TextScale)}><option value="default">Default</option><option value="large">Large</option><option value="xlarge">Extra large</option></select></label><Toggle checked={s.contrast} set={s.setContrast} label="High contrast"/><Toggle checked={s.dyslexia} set={s.setDyslexia} label="Dyslexia-friendly font"/></Card>
-<Card title="Screen reader support" desc="Make responses and processing states easier to follow."><Toggle checked={s.readAloud} set={s.setReadAloud} label="Automatically read answers aloud"/><Toggle checked={s.announceWaiting} set={s.setAnnounceWaiting} label="Announce processing status"/></Card>
-<Card title="Voice input" desc="Use the microphone button or hold a shortcut key."><button className="hotkey-capture" onClick={()=>setCapture(true)}><MicIcon size={16}/>{capture?"Press a key…":<>Hold <kbd>{s.voiceHotkey}</kbd> to talk</>}</button><p className="setting-help">SpeechRecognition is used where the browser supports it. Text input remains available.</p></Card>
-<Card title="Language" desc="Set the requested response and voice language."><label className="field-label">Preferred language<select value={s.language} onChange={e=>s.setLanguage(e.target.value as UiLanguage)}>{langs.map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><button className="prepare-language" type="button" disabled={s.language==="en-US"} onClick={async()=>{ if(s.language==="en-US")return; const T=(window as any).Translator;if(!T){setTranslationStatus("Built-in translation is unavailable in this browser.");return} const map:Record<string,string>={"hi-IN":"hi","fr-FR":"fr","de-DE":"de","ja-JP":"ja","zh-CN":"zh"};const target=map[s.language];try{setTranslationStatus("Preparing language pack…"); for(const options of [{sourceLanguage:target,targetLanguage:"en"},{sourceLanguage:"en",targetLanguage:target}]){const a=await T.availability(options);if(a==="unavailable")throw new Error("This language pair is unavailable on this device.");const tr=await T.create({...options,monitor:(m:any)=>m.addEventListener("downloadprogress",(e:any)=>setTranslationStatus(`Downloading language pack… ${Math.round(e.loaded*100)}%`))});try{await tr.translate("Ready") }finally{try{tr.destroy()}catch{}}}setTranslationStatus("Language is ready on this device.")}catch(e){setTranslationStatus((e as Error).message)}}}>Prepare language on this device</button><p className="setting-help">Ask Revantage translates non-English input to English in the browser, sends English to Copilot Studio, then translates the English answer back on-device. No translation API key is required.</p>{translationStatus&&<p className="translation-status" role="status">{translationStatus}</p>}</Card>
-</div><div className="accessibility-audit"><VolumeIcon/><div><h3>Accessibility audit</h3><p>Keyboard focus, status announcements, reduced motion, readable contrast, scalable text, voice alternatives, read-aloud controls and mobile layouts are included in this prototype.</p></div></div></section>}
-function Card({title,desc,children}:{title:string;desc:string;children:React.ReactNode}){return <article className="setting-card"><h2>{title}</h2><p className="card-desc">{desc}</p><div className="setting-controls">{children}</div></article>};function Toggle({checked,set,label}:{checked:boolean;set:(v:boolean)=>void;label:string}){return <div className="toggle-row"><span>{label}</span><button type="button" role="switch" aria-checked={checked} className="toggle" onClick={()=>set(!checked)}><span/></button></div>}
+
+import { useEffect, useState } from "react";
+import { CheckIcon, MicIcon, MoonIcon, SpeakerIcon, SunIcon } from "@/components/icons";
+import { browserTranslationSupported } from "@/lib/browser-translation";
+import { defaultPreferences, languageOptions, readPreferences, savePreferences } from "@/lib/preferences";
+import type { AppLanguage, AppPreferences, TextSize } from "@/lib/preferences";
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`settings-toggle ${checked ? "is-on" : ""}`} onClick={() => onChange(!checked)}><span /></button>;
+}
+
+export function SettingsView() {
+  const [preferences, setPreferences] = useState<AppPreferences>(defaultPreferences);
+  const [translationAvailable, setTranslationAvailable] = useState(false);
+
+  useEffect(() => {
+    setPreferences(readPreferences());
+    setTranslationAvailable(browserTranslationSupported());
+  }, []);
+
+  function update(patch: Partial<AppPreferences>) {
+    const next = { ...preferences, ...patch };
+    setPreferences(next);
+    savePreferences(next);
+  }
+
+  return <section className="page-content settings-page">
+    <div className="page-heading"><div><span className="eyebrow">PREFERENCES</span><h2>App Settings</h2><p>Personalize Ask Revantage for comfort, voice, language, and accessibility.</p></div><span className="count-badge">Saved automatically</span></div>
+    <div className="settings-grid">
+      <article className="settings-card">
+        <div className="settings-card-heading"><span className="settings-card-icon">{preferences.theme === "dark" ? <MoonIcon size={20}/> : <SunIcon size={20}/>}</span><div><h3>Appearance</h3><p>Choose the visual theme.</p></div></div>
+        <div className="segmented-control" role="group" aria-label="Appearance">
+          <button type="button" className={preferences.theme === "light" ? "is-active" : ""} onClick={() => update({ theme: "light" })}><SunIcon size={16}/>Light</button>
+          <button type="button" className={preferences.theme === "dark" ? "is-active" : ""} onClick={() => update({ theme: "dark" })}><MoonIcon size={16}/>Dark</button>
+        </div>
+      </article>
+
+      <article className="settings-card">
+        <div className="settings-card-heading"><span className="settings-card-icon">Aa</span><div><h3>Display &amp; readability</h3><p>Adjust the interface without changing content.</p></div></div>
+        <label className="settings-field">Text size<select value={preferences.textSize} onChange={(event) => update({ textSize: event.target.value as TextSize })}><option value="default">Default</option><option value="large">Large</option><option value="xlarge">Extra large</option></select></label>
+        <div className="settings-row"><span>High contrast</span><Toggle checked={preferences.highContrast} onChange={(value) => update({ highContrast: value })} label="High contrast"/></div>
+        <div className="settings-row"><span>Dyslexia-friendly font</span><Toggle checked={preferences.dyslexiaFont} onChange={(value) => update({ dyslexiaFont: value })} label="Dyslexia-friendly font"/></div>
+      </article>
+
+      <article className="settings-card">
+        <div className="settings-card-heading"><span className="settings-card-icon"><SpeakerIcon size={20}/></span><div><h3>Screen reader support</h3><p>Make answers and processing states easier to follow.</p></div></div>
+        <div className="settings-row"><span>Automatically read answers aloud</span><Toggle checked={preferences.readAnswersAloud} onChange={(value) => update({ readAnswersAloud: value })} label="Automatically read answers aloud"/></div>
+        <div className="settings-row"><span>Announce processing status</span><Toggle checked={preferences.announceProcessing} onChange={(value) => update({ announceProcessing: value })} label="Announce processing status"/></div>
+      </article>
+
+      <article className="settings-card">
+        <div className="settings-card-heading"><span className="settings-card-icon"><MicIcon size={20}/></span><div><h3>Voice input</h3><p>Use the microphone button or hold a shortcut key while speaking.</p></div></div>
+        <div className="voice-shortcut">Hold <kbd>V</kbd> to talk</div>
+        <p className="settings-note">Browser speech recognition is used when supported. A text-input fallback is always available.</p>
+      </article>
+
+      <article className="settings-card">
+        <div className="settings-card-heading"><span className="settings-card-icon">文</span><div><h3>Language</h3><p>Translate questions and responses in the browser.</p></div></div>
+        <label className="settings-field">Preferred language<select value={preferences.language} onChange={(event) => update({ language: event.target.value as AppLanguage })}>{languageOptions.map((language) => <option value={language.value} key={language.value}>{language.label}</option>)}</select></label>
+        <p className={`translation-status ${translationAvailable ? "is-ready" : ""}`}><CheckIcon size={14}/>{translationAvailable ? "Browser translation is available." : "English always works. Other languages require a browser with the built-in Translator API enabled."}</p>
+      </article>
+    </div>
+    <div className="accessibility-audit"><span>♿</span><div><strong>Accessibility audit</strong><p>Keyboard focus, semantic landmarks, status announcements, reduced motion, contrast, scalable text, voice alternatives, and read-aloud controls are built into this prototype. Test with NVDA/JAWS and axe DevTools before production rollout.</p></div></div>
+  </section>;
+}

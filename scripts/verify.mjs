@@ -22,6 +22,14 @@ const required = [
   "public/knowledge/Revantage_Cab_and_Office_Transport_Policy.pdf",
   "public/knowledge/Revantage_Leave_and_Time_Off_Policy.pdf",
   "public/knowledge/Revantage_Travel_and_Expense_Policy.pdf",
+  "components/action-modal.tsx",
+  "components/feedback-modal.tsx",
+  "components/settings-view.tsx",
+  "lib/browser-translation.ts",
+  "lib/preferences.ts",
+  "app/api/actions/submit/route.ts",
+  "app/api/feedback/route.ts",
+  "app/(workspace)/settings/page.tsx",
 ];
 await Promise.all(required.map((path) => access(path)));
 
@@ -47,7 +55,7 @@ await Promise.all(obsolete.map(async (path) => {
 
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 if (pkg.devDependencies?.["@tailwindcss/postcss"] || pkg.devDependencies?.tailwindcss) throw new Error("Unused Tailwind build dependency remains");
-const [chat, people, admin, directline, tokenRoute, types, sharepoint, markdown, parser, knowledge, sourceLinks, shell] = await Promise.all([
+const [chat, people, admin, directline, tokenRoute, types, sharepoint, markdown, parser, knowledge, sourceLinks, shell, actionModal, feedbackModal, settings, actionRoute, feedbackRoute, envExample] = await Promise.all([
   readFile("components/chat-view.tsx", "utf8"),
   readFile("components/people-view.tsx", "utf8"),
   readFile("components/admin-view.tsx", "utf8"),
@@ -60,6 +68,12 @@ const [chat, people, admin, directline, tokenRoute, types, sharepoint, markdown,
   readFile("components/knowledge-view.tsx", "utf8"),
   readFile("lib/source-links.ts", "utf8"),
   readFile("components/app-shell.tsx", "utf8"),
+  readFile("components/action-modal.tsx", "utf8"),
+  readFile("components/feedback-modal.tsx", "utf8"),
+  readFile("components/settings-view.tsx", "utf8"),
+  readFile("app/api/actions/submit/route.ts", "utf8"),
+  readFile("app/api/feedback/route.ts", "utf8"),
+  readFile(".env.example", "utf8"),
 ]);
 const all = [chat, people, admin];
 const legacyBotName = ["Ask", "Revant", "Bot"].join(" ");
@@ -72,6 +86,13 @@ if (!people.includes("/assets/people/ethan-brooks-avatar.jpg")) throw new Error(
 if (!people.includes("mailto:")) throw new Error("People Directory email actions are missing");
 if (!tokenRoute.includes("/tokens/generate") || !tokenRoute.includes("/conversations")) throw new Error("Direct Line generate/start lifecycle is incomplete");
 if (!directline.includes("/tokens/refresh") || !directline.includes("ResourceNotFound")) throw new Error("Direct Line refresh/recovery logic is incomplete");
+if (!directline.includes("new WebSocket") || !directline.includes("FINAL_QUIET_MS") || !directline.includes("pollingInterval")) throw new Error("Direct Line WebSocket/polling fallback is incomplete");
+if (!chat.includes("shimmer-text") || !chat.includes("mic-button") || !chat.includes("composer-actions")) throw new Error("Corrected loader or Copilot-style composer is incomplete");
+if (!chat.includes("FeedbackModal") || !feedbackModal.includes("Optional comment") || !feedbackRoute.includes("POWER_AUTOMATE_FEEDBACK_WEBHOOK_URL")) throw new Error("Feedback flow is incomplete");
+if (!chat.includes("ActionModal") || !["ticket", "leave", "cab", "confirmed: true"].every((value) => actionModal.includes(value))) throw new Error("Employee action confirmation flows are incomplete");
+if (!actionRoute.includes("POWER_AUTOMATE_HR_IT_WEBHOOK_URL") || !actionRoute.includes("simulated: true") || !actionRoute.includes("confirmed !== true")) throw new Error("Safe Power Automate action bridge is incomplete");
+if (!settings.includes("Text size") || !settings.includes("Browser translation") || !chat.includes("translateText")) throw new Error("Accessibility settings or browser translation is incomplete");
+if (!envExample.includes("POWER_AUTOMATE_CAB_WEBHOOK_URL") || !envExample.includes("POWER_AUTOMATE_WEBHOOK_AUTH_TOKEN")) throw new Error("Power Automate environment documentation is incomplete");
 if (!chat.includes("clearPersistedSession") || !chat.includes("isRecoverableDirectLineError")) throw new Error("Persisted-session recovery is missing");
 if (!types.includes("userId: string") || !directline.includes("from: { id: session.userId")) throw new Error("Direct Line user/token pairing is missing");
 if (!admin.includes("connector-form") || !admin.includes("Save prototype configuration")) throw new Error("Connector forms are missing");

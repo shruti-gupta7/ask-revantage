@@ -4,15 +4,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { SettingsProvider } from "@/components/settings-context";
 import { BookIcon, CloseIcon, MenuIcon, MessageIcon, MoonIcon, PanelIcon, PeopleIcon, SettingsIcon, SunIcon } from "@/components/icons";
+import { applyPreferences, PREFERENCES_EVENT, readPreferences, savePreferences } from "@/lib/preferences";
+import type { AppPreferences } from "@/lib/preferences";
 
 const navigation = [
   { href: "/", label: "Ask", icon: MessageIcon },
   { href: "/knowledge", label: "Knowledge Library", icon: BookIcon },
   { href: "/people", label: "People Directory", icon: PeopleIcon },
   { href: "/admin", label: "Admin Dashboard", icon: SettingsIcon },
-  { href: "/settings", label: "App Settings", icon: SettingsIcon },
+  { href: "/settings", label: "App Settings", icon: PanelIcon },
 ];
 
 function titleFor(pathname: string) {
@@ -23,25 +24,27 @@ function titleFor(pathname: string) {
   return "Ask Revantage";
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) { return <SettingsProvider><AppShellInner>{children}</AppShellInner></SettingsProvider>; }
-function AppShellInner({ children }: { children: React.ReactNode }) {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dark, setDark] = useState(false);
+  const [preferences, setPreferences] = useState<AppPreferences | null>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem("ask-revantage-theme");
-    const shouldUseDark = saved === "dark" || (!saved && matchMedia("(prefers-color-scheme: dark)").matches);
-    setDark(shouldUseDark);
-    document.documentElement.dataset.theme = shouldUseDark ? "dark" : "light";
+    const saved = readPreferences();
+    const value = localStorage.getItem("ask-revantage-preferences-v2") ? saved : { ...saved, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" as const : "light" as const };
+    setPreferences(value);
+    applyPreferences(value);
+    const onPreferences = (event: Event) => setPreferences((event as CustomEvent<AppPreferences>).detail);
+    window.addEventListener(PREFERENCES_EVENT, onPreferences);
+    return () => window.removeEventListener(PREFERENCES_EVENT, onPreferences);
   }, []);
 
   function toggleTheme() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.dataset.theme = next ? "dark" : "light";
-    localStorage.setItem("ask-revantage-theme", next ? "dark" : "light");
+    const current = preferences || readPreferences();
+    const next = { ...current, theme: current.theme === "dark" ? "light" as const : "dark" as const };
+    setPreferences(next);
+    savePreferences(next);
   }
 
   return <div className="app-shell">
@@ -78,7 +81,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           <div><h1>{titleFor(pathname)}</h1><p>One question. One place. One answer.</p></div>
         </div>
         <div className="topbar-actions">
-          <button className="icon-button" onClick={toggleTheme} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <SunIcon size={19}/> : <MoonIcon size={19}/>}</button>
+          <button className="icon-button" onClick={toggleTheme} aria-label={preferences?.theme === "dark" ? "Use light theme" : "Use dark theme"}>{preferences?.theme === "dark" ? <SunIcon size={19}/> : <MoonIcon size={19}/>}</button>
           <Image className="topbar-avatar" src="/assets/shruti-gupta-avatar.jpg" alt="Shruti Gupta" width={34} height={34}/>
         </div>
       </header>

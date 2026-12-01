@@ -26,6 +26,10 @@ export const ChevronIcon = (p: IconProps) => <Icon {...p}><path d="m9 18 6-6-6-6
 export const CloseIcon = (p: IconProps) => <Icon {...p}><path d="M18 6 6 18M6 6l12 12"/></Icon>;
 export const FileIcon = (p: IconProps) => <Icon {...p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></Icon>;
 export const RefreshIcon = (p: IconProps) => <Icon {...p}><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.5-2.6L20 9M4 15l2.4 2.6A7 7 0 0 0 17.9 15"/></Icon>;
-
-export function MicIcon({ size = 20 }: IconProps) { return <Icon size={size}><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></Icon>; }
-export function VolumeIcon({ size = 20 }: IconProps) { return <Icon size={size}><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></Icon>; }
+export const MicIcon = (p: IconProps) => <Icon {...p}><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></Icon>;
+export const ThumbUpIcon = (p: IconProps) => <Icon {...p}><path d="M7 10v12H3V10zM7 20h9.5a2 2 0 0 0 1.9-1.4l2.3-7A2 2 0 0 0 18.8 9H14l.7-3.4A3 3 0 0 0 11.8 2L7 10z"/></Icon>;
+export const ThumbDownIcon = (p: IconProps) => <Icon {...p}><path d="M7 14V2H3v12zM7 4h9.5a2 2 0 0 1 1.9 1.4l2.3 7a2 2 0 0 1-1.9 2.6H14l.7 3.4a3 3 0 0 1-2.9 3.6L7 14z"/></Icon>;
+export const TicketIcon = (p: IconProps) => <Icon {...p}><path d="M3 7a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4z"/><path d="M13 5v2M13 10v4M13 17v2"/></Icon>;
+export const CalendarIcon = (p: IconProps) => <Icon {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></Icon>;
+export const CarIcon = (p: IconProps) => <Icon {...p}><path d="m5 17-1 2v2M19 17l1 2v2M5 17h14M6 17a2 2 0 1 1 0-4 2 2 0 0 1 0 4M18 17a2 2 0 1 1 0-4 2 2 0 0 1 0 4M4 13l2-6h12l2 6M7 7l1-3h8l1 3"/></Icon>;
+export const SpeakerIcon = (p: IconProps) => <Icon {...p}><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18 6a8 8 0 0 1 0 12"/></Icon>;
