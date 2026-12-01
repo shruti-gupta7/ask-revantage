@@ -3,17 +3,19 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
-import { BotIcon, DownloadIcon, OpenIcon, RefreshIcon, SendIcon } from "@/components/icons";
+import { BotIcon, DownloadIcon, MicIcon, OpenIcon, RefreshIcon, SendIcon, ThumbsDownIcon, ThumbsUpIcon, VolumeIcon } from "@/components/icons";
 import { MarkdownMessage } from "@/components/markdown-message";
 import { askCopilot, createDirectLineSession, isRecoverableDirectLineError } from "@/lib/directline";
 import { isPdfSource, sourceDownloadUrl, sourceViewUrl } from "@/lib/source-links";
 import { fileIconFor, storeSources } from "@/lib/source-storage";
 import type { ChatMessage, DirectLineSession } from "@/lib/types";
+import { useSettings } from "@/components/settings-context";
 
 const MESSAGE_KEY = "ask-revantage-chat-v4";
 const SESSION_KEY = "ask-revantage-directline-v5";
 const LEGACY_SESSION_KEYS = ["ask-revantage-directline-v4", "ask-revantage-directline-v3", "ask-revantage-directline-v2"];
 const USER_KEY = "ask-revantage-user-v1";
+const actionPrompts = ["Apply for leave", "Book a cab"] as const;
 const generalPrompts = [
   "What is the late-night cab policy?",
   "Summarise the employee leave policy.",
@@ -119,6 +121,11 @@ export function ChatView() {
   const sessionRef = useRef<DirectLineSession | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const speechRef = useRef<any>(null);
+  const hotkeyHeldRef = useRef(false);
+  const [listening, setListening] = useState(false);
+  const { readAloud, announceWaiting, voiceHotkey, language } = useSettings();
 
   useEffect(() => {
     setMessages(loadMessages());
@@ -148,6 +155,29 @@ export function ChatView() {
     return () => clearInterval(timer);
   }, [waiting]);
 
+  useEffect(() => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+    const recognition = new SpeechRecognition(); recognition.continuous = false; recognition.interimResults = true; recognition.lang = language;
+    recognition.onresult = (event:any) => { let transcript = ""; for (let i=event.resultIndex;i<event.results.length;i++) transcript += event.results[i][0].transcript; setInput(transcript); };
+    recognition.onend = () => setListening(false); recognition.onerror = () => setListening(false); speechRef.current = recognition;
+    return () => { try { recognition.abort(); } catch {} };
+  }, [language]);
+
+  useEffect(() => {
+    const down=(event:globalThis.KeyboardEvent)=>{ if(event.repeat || event.key.toUpperCase()!==voiceHotkey || ["INPUT","TEXTAREA","SELECT"].includes((event.target as HTMLElement)?.tagName)) return; event.preventDefault(); if(!hotkeyHeldRef.current){hotkeyHeldRef.current=true; startVoice();} };
+    const up=(event:globalThis.KeyboardEvent)=>{ if(event.key.toUpperCase()===voiceHotkey && hotkeyHeldRef.current){hotkeyHeldRef.current=false; stopVoice();} };
+    window.addEventListener("keydown",down); window.addEventListener("keyup",up); return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up)};
+  });
+
+  function startVoice(){ if(!speechRef.current || waiting) return; try { speechRef.current.lang=language; speechRef.current.start(); setListening(true); } catch {} }
+  function stopVoice(){ try { speechRef.current?.stop(); } catch {} }
+  function speak(text:string){ if(!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const utter=new SpeechSynthesisUtterance(text.replace(/[#*_`>|]/g,"")); utter.lang=language; speechSynthesis.speak(utter); }
+  function rate(message:ChatMessage, helpful:boolean){
+    const feedback={messageId:message.id,helpful,text:message.text.slice(0,240),at:new Date().toISOString()};
+    const old=JSON.parse(localStorage.getItem("ask-revantage-feedback-v1")||"[]"); localStorage.setItem("ask-revantage-feedback-v1",JSON.stringify([...old,feedback]));
+    if(!helpful){ const subject=encodeURIComponent("Ask Revantage feedback: answer needs review"); const body=encodeURIComponent(`Question/answer reference: ${message.id}\n\nPlease review this response:\n${message.text.slice(0,800)}`); window.location.href=`mailto:hr-support@revantage-demo.example?subject=${subject}&body=${body}`; }
+  }
   const availablePrompts = useMemo(() => nextQuestionPrompts(messages), [messages]);
   const hasStarted = messages.some((message) => message.role === "user");
 
@@ -205,6 +235,8 @@ export function ChatView() {
       setMessages((current) => [...current, {
         id: crypto.randomUUID(), role: "assistant", text: answer.text, sources: answer.sources, createdAt: new Date().toISOString(),
       }]);
+      if (readAloud) speak(answer.text);
+      requestAnimationFrame(() => inputRef.current?.focus());
     } catch (error) {
       if ((error as Error).name !== "AbortError") {
         if (isRecoverableDirectLineError(error)) {
@@ -243,7 +275,7 @@ export function ChatView() {
         <form className="welcome-composer" onSubmit={onSubmit}>
           <label className="sr-only" htmlFor="welcome-question">Ask a question</label>
           <textarea id="welcome-question" value={input} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value)} onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitQuestion(input); } }} placeholder="Ask about a Revantage policy or process..." rows={3}/>
-          <div className="welcome-composer-footer"><span>Press Enter to send · Shift + Enter for a new line</span><button className="welcome-send-button" disabled={!input.trim()} aria-label="Send question"><SendIcon size={20}/></button></div>
+          <div className="welcome-composer-footer"><span>Press Enter to send · Shift + Enter for a new line</span><div><button type="button" className={`voice-button ${listening ? "is-listening" : ""}`} onMouseDown={startVoice} onMouseUp={stopVoice} aria-label="Hold to speak"><MicIcon size={18}/></button><button className="welcome-send-button" disabled={!input.trim()} aria-label="Send question"><SendIcon size={20}/></button></div></div>
         </form>
       </div>
     </div> : <div className="chat-widget chat-reveal">
@@ -255,21 +287,22 @@ export function ChatView() {
       <div className="message-list" ref={scrollRef} aria-live="polite">
         {messages.map((message) => <article className={`message ${message.role}`} key={message.id}>
           {message.role === "assistant" ? <div className="message-avatar bot"><BotIcon size={17}/></div> : <Image className="message-avatar" src="/assets/shruti-gupta-avatar.jpg" alt="Shruti Gupta" width={34} height={34}/>} 
-          <div className="message-content"><div className="message-name">{message.role === "assistant" ? "Ask Revantage Bot" : "Shruti Gupta"}</div><div className="message-bubble">{message.role === "assistant" ? <MarkdownMessage>{message.text}</MarkdownMessage> : message.text}</div>{message.sources && <SourceActions sources={message.sources}/>}</div>
+          <div className="message-content"><div className="message-name">{message.role === "assistant" ? "Ask Revantage Bot" : "Shruti Gupta"}</div><div className="message-bubble">{message.role === "assistant" ? <MarkdownMessage>{message.text}</MarkdownMessage> : message.text}</div>{message.sources && <SourceActions sources={message.sources}/>} {message.role === "assistant" && message.id !== "welcome" && <div className="answer-actions" aria-label="Answer actions"><button onClick={() => speak(message.text)} title="Read answer aloud"><VolumeIcon size={15}/>Read aloud</button><span>Was this helpful?</span><button onClick={() => rate(message,true)} aria-label="Helpful"><ThumbsUpIcon size={15}/></button><button onClick={() => rate(message,false)} aria-label="Not helpful. Email support"><ThumbsDownIcon size={15}/></button></div>}</div>
         </article>)}
         {waiting && <article className="message assistant waiting-message">
           <div className="message-avatar bot"><BotIcon size={17}/></div>
-          <div className="message-content"><div className="message-name">Ask Revantage Bot</div><div className="message-bubble loading-bubble"><span/><span/><span/><b>Working on your answer</b></div><p className="trivia"><strong>Did you know?</strong> {trivia[triviaIndex]}</p></div>
+          <div className="message-content"><div className="message-name">Ask Revantage Bot</div><div className="message-bubble loading-bubble shimmer-status" role="status" aria-live="polite"><span className="shimmer-text">Searching trusted Revantage knowledge…</span></div>{announceWaiting && <span className="sr-only">Ask Revantage Bot is searching knowledge and preparing an answer.</span>}<p className="trivia"><strong>Did you know?</strong> {trivia[triviaIndex]}</p></div>
         </article>}
         {!waiting && <div className="prompt-pills" aria-label="Suggested next questions">
           <span className="suggestion-label">Suggested next questions</span>
           {availablePrompts.map((prompt) => <button key={prompt} onClick={() => void submitQuestion(prompt)}>{prompt}</button>)}
         </div>}
       </div>
+      <div className="action-pills" aria-label="Quick actions"><span>Actions</span>{actionPrompts.map(action => <button type="button" key={action} onClick={() => void submitQuestion(`${action}. Guide me through the required details and use an approved action flow if one is configured.`)}>{action}</button>)}</div>
       <form className="composer" onSubmit={onSubmit}>
         <label className="sr-only" htmlFor="question">Ask a question</label>
-        <textarea id="question" value={input} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value)} onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitQuestion(input); } }} placeholder="Ask about a Revantage policy or process..." rows={1} disabled={waiting}/>
-        <button className="send-button" disabled={!input.trim() || waiting} aria-label="Send question"><SendIcon size={19}/></button>
+        <textarea ref={inputRef} id="question" value={input} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value)} onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitQuestion(input); } }} placeholder="Ask about a Revantage policy or process..." rows={1} disabled={waiting}/>
+        <button type="button" className={`voice-button ${listening ? "is-listening" : ""}`} onMouseDown={startVoice} onMouseUp={stopVoice} onTouchStart={startVoice} onTouchEnd={stopVoice} aria-pressed={listening} aria-label={listening ? "Listening. Release to stop" : "Hold to speak"} title={`Hold to speak · hotkey ${voiceHotkey}`}><MicIcon size={18}/></button><button className="send-button" disabled={!input.trim() || waiting} aria-label="Send question"><SendIcon size={19}/></button>
       </form>
       <div className="chat-footer">Answers use available knowledge sources. Verify important decisions against the source document.</div>
     </div>}

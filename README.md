@@ -154,3 +154,27 @@ npm run build
 ## AI-assisted development disclosure
 
 This hackathon prototype was developed with AI assistance. Human reviewers remain responsible for code review, environment configuration, source permissions, production security, policy accuracy, and deployment approval.
+
+## Phase 1 enhancement architecture
+
+This build adds a browser-side accessibility and interaction layer without changing the server-side Direct Line secret model:
+
+- Claude-style shimmer processing state with an `aria-live` announcement.
+- Browser speech input using the Web Speech API when available, plus configurable hold-to-talk hotkey.
+- Read-aloud using `speechSynthesis`, text scaling, high contrast, reduced-motion awareness, and dyslexia-friendly font option.
+- Language preferences for English, Hindi, French, German, Japanese and Mandarin; the same choice informs speech recognition and the browser locale sent with chat activities.
+- Thumbs up/down feedback. A negative response opens a fictional HR support email in this prototype; production should send the event to a governed Power Automate/Dataverse ticket flow.
+- Quick action pills for leave and cab workflows. The UI is ready; production execution should be implemented as Copilot Studio agent flows/Power Automate tools with confirmation steps and authenticated connectors.
+- Admin Insights uses the current browser's conversation and feedback data to demonstrate top questions, unanswered questions and negative feedback. Production should aggregate governed telemetry in Dataverse/Application Insights/Power BI rather than local browser data.
+
+### Streaming / lower perceived latency
+
+The current custom app already uses Direct Line. Microsoft Direct Line supports WebSocket activity delivery as well as HTTP polling. For the next performance phase, switch the client from periodic `GET /activities` polling to the `streamUrl` returned when the Direct Line conversation starts. Connect one WebSocket per conversation, update the watermark for every activity set, render incoming message activities as they arrive, and fall back to HTTP polling after a WebSocket disconnect. This does **not** require a separate "streaming" switch in Copilot Studio. It improves delivery latency of agent activities; whether a single generative answer arrives token-by-token depends on the Copilot Studio/channel behavior rather than a setting in this UI.
+
+### Microsoft Teams deployment
+
+The same published Copilot Studio agent can be added as a native Microsoft Teams / Microsoft 365 channel. Keep the web app and Teams as two clients of the same agent. Publish the agent, add the **Teams and Microsoft 365 Copilot** channel, configure the Ask Revantage icon/name/descriptions, install it for test users, then submit it for tenant admin approval if it should appear for the organization. Before production, replace demo knowledge with permission-aware sources and enable the organization's required Microsoft authentication/governance model.
+
+### Action flows
+
+Use Copilot Studio agent flows/Power Automate as tools for deterministic actions such as **Apply for leave**, **Book a cab**, and **Create an HR/IT ticket**. A production flow should collect required parameters, show a confirmation step for consequential actions, write to the system of record only after confirmation, return a reference/status to the agent, and log failures for support.
