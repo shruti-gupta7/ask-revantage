@@ -152,7 +152,7 @@ export async function askCopilot(
   const posted = await fetch(`${BASE_URL}/conversations/${encodeURIComponent(session.conversationId)}/activities`, {
     method: "POST",
     headers: { Authorization: authHeader(session.token), "content-type": "application/json" },
-    body: JSON.stringify({ type: "message", from: { id: session.userId, role: "user" }, text, locale: (typeof document !== "undefined" && document.documentElement.lang) ? document.documentElement.lang : "en-US" }),
+    body: JSON.stringify({ type: "message", from: { id: session.userId, role: "user" }, text, locale: typeof document !== "undefined" && document.documentElement.lang ? document.documentElement.lang : "en-US" }),
     signal,
   });
   if (!posted.ok) return failureFrom(posted, "message send");

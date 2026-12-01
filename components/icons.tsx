@@ -27,9 +27,5 @@ export const CloseIcon = (p: IconProps) => <Icon {...p}><path d="M18 6 6 18M6 6l
 export const FileIcon = (p: IconProps) => <Icon {...p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></Icon>;
 export const RefreshIcon = (p: IconProps) => <Icon {...p}><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.5-2.6L20 9M4 15l2.4 2.6A7 7 0 0 0 17.9 15"/></Icon>;
 
-export function AccessibilityIcon({ size = 20 }: IconProps) { return <Icon size={size}><circle cx="12" cy="4" r="2"/><path d="M5 8h14M12 8v12M8 21l4-7 4 7M7 12l5 2 5-2"/></Icon>; }
 export function MicIcon({ size = 20 }: IconProps) { return <Icon size={size}><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></Icon>; }
 export function VolumeIcon({ size = 20 }: IconProps) { return <Icon size={size}><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></Icon>; }
-export function ThumbsUpIcon({ size = 20 }: IconProps) { return <Icon size={size}><path d="M7 10v10H3V10h4ZM7 18h10a2 2 0 0 0 2-1.6l1-5A2 2 0 0 0 18 9h-5l1-4a2 2 0 0 0-2-2l-5 7"/></Icon>; }
-export function ThumbsDownIcon({ size = 20 }: IconProps) { return <Icon size={size}><path d="M7 14V4H3v10h4ZM7 6h10a2 2 0 0 1 2 1.6l1 5A2 2 0 0 1 18 15h-5l1 4a2 2 0 0 1-2 2l-5-7"/></Icon>; }
-export function GlobeIcon({ size = 20 }: IconProps) { return <Icon size={size}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></Icon>; }

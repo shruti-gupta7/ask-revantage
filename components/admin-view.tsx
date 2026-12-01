@@ -2,7 +2,6 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CheckIcon, CloseIcon, PlusIcon } from "@/components/icons";
-import type { ChatMessage } from "@/lib/types";
 
 type ConnectorField = {
   name: string;
@@ -95,20 +94,10 @@ export function AdminView() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [runtimeReady, setRuntimeReady] = useState<boolean | null>(null);
   const [status, setStatus] = useState("");
-  const [insights, setInsights] = useState({ total: 0, top: [] as {q:string;n:number}[], unanswered: [] as string[], negative: 0 });
 
   useEffect(() => {
     setConnected(readConnected());
     fetch("/api/admin/sources", { cache: "no-store" }).then((response) => response.json()).then((value) => setRuntimeReady(Boolean(value.configured))).catch(() => setRuntimeReady(false));
-    try {
-      const messages = JSON.parse(sessionStorage.getItem("ask-revantage-chat-v4") || "[]") as ChatMessage[];
-      const questions = messages.filter(m => m.role === "user").map(m => m.text); const counts = new Map<string,number>();
-      questions.forEach(q => counts.set(q,(counts.get(q)||0)+1));
-      const top=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([q,n])=>({q,n}));
-      const unanswered = messages.filter(m => m.role === "assistant" && /could not|couldn't|unable|not find|not available/i.test(m.text)).map(m => m.text.slice(0,130));
-      const feedback=JSON.parse(localStorage.getItem("ask-revantage-feedback-v1")||"[]");
-      setInsights({total:questions.length,top,unanswered,negative:feedback.filter((x:any)=>x.helpful===false).length});
-    } catch {}
   }, []);
 
   const selected = useMemo(() => sourceTypes.find((source) => source.key === selectedKey) || null, [selectedKey]);
@@ -169,7 +158,6 @@ export function AdminView() {
         {status && <p className="connection-status" role="status"><CheckIcon size={15}/>{status}</p>}
       </form>}
     </div>
-    <section className="admin-insights" aria-labelledby="insights-title"><div className="section-heading"><div><span className="eyebrow">KNOWLEDGE INSIGHTS</span><h3 id="insights-title">Questions that can improve policy coverage</h3></div></div><div className="insight-cards"><article><span>Total questions</span><strong>{insights.total}</strong><p>Current browser session</p></article><article><span>Needs review</span><strong>{insights.unanswered.length}</strong><p>Potential unanswered questions</p></article><article><span>Negative feedback</span><strong>{insights.negative}</strong><p>Responses flagged for follow-up</p></article></div><div className="insight-lists"><div><h4>Top questions</h4>{insights.top.length ? <ol>{insights.top.map(item=><li key={item.q}><span>{item.q}</span><b>{item.n}×</b></li>)}</ol> : <p>No questions recorded in this browser yet.</p>}</div><div><h4>Unanswered / missing knowledge</h4>{insights.unanswered.length ? <ul>{insights.unanswered.slice(0,5).map((q,i)=><li key={i}>{q}</li>)}</ul> : <p>No gaps detected in this browser session.</p>}</div></div></section>
     <div className="admin-callout"><img src="/assets/source-icons/copilot-studio.svg" alt="Copilot Studio logo" width="44" height="44"/><div><h3>Live answer path</h3><p>Browser questions use a short-lived token paired to a server-started Direct Line conversation. The Direct Line secret stays in the server environment.</p></div></div>
   </section>;
 }
