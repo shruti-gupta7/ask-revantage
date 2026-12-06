@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export type AppView = "ask" | "knowledge" | "people" | "admin";
+export type AppView = "ask" | "knowledge" | "contact" | "admin";
 
 const pageMetadata: Record<AppView, { title: string; description: string; path: string }> = {
   ask: {
@@ -13,10 +13,10 @@ const pageMetadata: Record<AppView, { title: string; description: string; path: 
     description: "Browse live document citations from Ask Revantage - Hackathon Knowledge Base with clear file types and document actions.",
     path: "/knowledge",
   },
-  people: {
-    title: "People Directory | Ask Revantage",
-    description: "Search fictional hackathon contacts by department, location, or expertise and open Microsoft Teams chat targets when available.",
-    path: "/people",
+  contact: {
+    title: "Contact Directory | Ask Revantage",
+    description: "Email the right Revantage team inbox for people, operations, transport, IT, travel, finance, compliance, and learning questions.",
+    path: "/contact",
   },
   admin: {
     title: "Admin Dashboard | Ask Revantage",

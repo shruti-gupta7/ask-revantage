@@ -68,12 +68,14 @@ function walk(value: unknown, output: Candidate[], context: Context = {}, seen =
       downloadUrl,
       fileType: inferredFileType(name, url, localFileType || nextContext.fileType),
       location: localLocation || nextContext.location,
+      excerpt: cleanExcerpt(appearance?.text),
     });
   } else if (localName && DOCUMENT_NAME.test(localName)) {
     output.push({
       name: localName.trim(),
       fileType: inferredFileType(localName, undefined, localFileType || nextContext.fileType),
       location: localLocation || nextContext.location,
+      excerpt: cleanExcerpt(appearance?.text),
     });
   }
 
@@ -99,6 +101,21 @@ function fromText(text: string) {
   return output;
 }
 
+function cleanExcerpt(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  const text = value
+    .replace(/<\/(?:p|div|tr|li|h[1-6])>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/t[dh]>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\s*\n\s*/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return text ? text.slice(0, 6000) : undefined;
+}
+
 function normalizedName(value: string) {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
@@ -122,6 +139,7 @@ function mergeCandidates(candidates: Candidate[]): Candidate[] {
       downloadUrl: candidate.downloadUrl || current.downloadUrl,
       fileType: candidate.fileType || current.fileType,
       location: candidate.location || current.location,
+      excerpt: candidate.excerpt || current.excerpt,
     };
   }
 
@@ -160,12 +178,13 @@ export function extractSourcesFromActivity(activity: {
 }
 
 export function mergeSourceDocuments(sources: SourceDocument[]) {
-  const merged = mergeCandidates(sources.map(({ name, url, downloadUrl, fileType, location }) => ({
+  const merged = mergeCandidates(sources.map(({ name, url, downloadUrl, fileType, location, excerpt }) => ({
     name,
     url,
     downloadUrl,
     fileType,
     location,
+    excerpt,
   })));
   const now = new Date().toISOString();
   return merged.map((source) => ({

@@ -1,5 +1,4 @@
-import type { Metadata } from "next";
-import { PeopleView } from "@/components/people-view";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "People Directory", description: "Find the right fictional demo specialist." };
-export default function PeoplePage() { return <PeopleView/>; }
+// Old bookmarks and links to /people now land on the Contact Directory.
+export default function LegacyPeoplePage() { permanentRedirect("/contact"); }

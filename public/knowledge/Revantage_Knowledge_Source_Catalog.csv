@@ -1,0 +1,13 @@
+﻿Source ID,Document Name,Format,Business Owner,Sensitivity,Effective Date,Review Date,Suggested Copilot Topic,Status
+SRC-001,Revantage Employee Handbook - Quick Guide,DOCX,People Experience,Internal demo,2026-04-01,2027-03-31,Employee lifecycle,Published
+SRC-002,Revantage Leave and Time Off Policy,DOCX,People Operations,Internal demo,2026-04-01,2027-03-31,Leave and time off,Published
+SRC-003,Revantage Information Security and Acceptable Use Policy,DOCX,Security & Technology Risk,Internal demo,2026-04-01,2027-03-31,Security and acceptable use,Published
+SRC-004,Revantage Hybrid Work and Workplace Access Policy,DOCX,Workplace Experience,Internal demo,2026-04-01,2027-03-31,Hybrid work and access,Published
+SRC-005,Revantage Travel and Expense Policy,PDF,Finance Operations,Internal demo,2026-04-01,2027-03-31,Travel and expenses,Published
+SRC-006,Revantage Cab and Office Transport Policy,PDF,Workplace Mobility,Internal demo,2026-04-01,2027-03-31,Cab and transport,Published
+SRC-007,Revantage Employee Directory,XLSX,People Operations,Confidential demo,2026-11-18,2027-02-18,People directory,Published
+SRC-008,Revantage Leave and Holiday Calendar,XLSX,People Operations,Internal demo,2026-11-18,2027-01-15,Holidays and balances,Published
+SRC-009,Revantage Policy Governance Register,XLSX,Risk & Compliance,Internal demo,2026-11-18,2026-12-31,Policy ownership,Published
+SRC-010,Revantage Policy Essentials Briefing,PPTX,Demo Product Team,Internal demo,2026-11-18,2027-03-31,Policy overview,Published
+SRC-011,Revantage Support Directory,CSV,Service Management,Internal demo,2026-11-18,2027-02-18,Support routing,Published
+SRC-012,Revantage Knowledge Source Catalog,CSV,Demo Product Team,Internal demo,2026-11-18,2026-12-31,Knowledge governance,Published

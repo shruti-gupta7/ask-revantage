@@ -1,13 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
 import { ActionModal } from "@/components/action-modal";
 import type { ActionKind } from "@/components/action-modal";
 import { FeedbackModal } from "@/components/feedback-modal";
-import { BotIcon, CalendarIcon, CarIcon, DownloadIcon, MicIcon, OpenIcon, RefreshIcon, SendIcon, ThumbDownIcon, ThumbUpIcon, TicketIcon } from "@/components/icons";
+import { CalendarIcon, CarIcon, CloseIcon, DownloadIcon, MicIcon, OpenIcon, RefreshIcon, SendIcon, ThumbDownIcon, ThumbUpIcon, TicketIcon, BotLogo } from "@/components/icons";
 import { MarkdownMessage } from "@/components/markdown-message";
+import { SourcePreview, typeName } from "@/components/source-preview";
+import { BorderBeam } from "border-beam";
+import { ThinkingOrb } from "thinking-orbs";
+import type { OrbState } from "thinking-orbs";
 import { BrowserTranslationUnavailableError, translateText } from "@/lib/browser-translation";
 import { trackClientEvent } from "@/lib/client-telemetry";
 import { askCopilot, createDirectLineSession, isRecoverableDirectLineError } from "@/lib/directline";
@@ -15,7 +19,7 @@ import { defaultPreferences, localeFor, PREFERENCES_EVENT, readPreferences } fro
 import type { AppPreferences } from "@/lib/preferences";
 import { isPdfSource, sourceDownloadUrl, sourceViewUrl } from "@/lib/source-links";
 import { fileIconFor, storeSources } from "@/lib/source-storage";
-import type { ChatMessage, DirectLineSession } from "@/lib/types";
+import type { ChatMessage, DirectLineSession, SourceDocument } from "@/lib/types";
 
 type SpeechRecognitionEventLike = { results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> };
 type SpeechRecognitionLike = {
@@ -25,6 +29,15 @@ type SpeechRecognitionLike = {
 };
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 declare global { interface Window { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor } }
+
+function orbStateFor(progress: string, transport?: "websocket" | "polling"): OrbState {
+  const text = progress.toLowerCase();
+  if (text.includes("translat")) return "weaving";
+  if (text.includes("connect")) return "connecting";
+  if (text.includes("writ") || text.includes("compos") || text.includes("draft")) return "composing";
+  if (text.includes("search") || text.includes("finding") || text.includes("source")) return "searching";
+  return transport === "websocket" ? "composing" : "working";
+}
 
 const MESSAGE_KEY = "ask-revantage-chat-v5";
 const SESSION_KEY = "ask-revantage-directline-v6";
@@ -56,17 +69,26 @@ function validSession(value: unknown): value is DirectLineSession {
 function clearPersistedSession() { sessionStorage.removeItem(SESSION_KEY); LEGACY_SESSION_KEYS.forEach((key) => sessionStorage.removeItem(key)); }
 function persistSession(session: DirectLineSession) { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
 
-function SourceActions({ sources }: { sources: NonNullable<ChatMessage["sources"]> }) {
+function SourceActions({ sources, onPreview }: { sources: SourceDocument[]; onPreview: (source: SourceDocument) => void }) {
   if (!sources.length) return null;
-  return <div className="message-sources" aria-label="Supporting documents"><span className="source-heading">Sources used</span>{sources.map((source) => {
-    const viewUrl = sourceViewUrl(source); const downloadUrl = sourceDownloadUrl(source); const pdf = isPdfSource(source);
-    const details = <><img className="source-file-icon" src={fileIconFor(source)} alt="" width="38" height="38"/><div className="source-copy"><strong>{source.name}</strong><span>{viewUrl ? (source.location || source.fileType || (pdf ? "PDF document" : "Supporting document")) : "Unavailable: no document URL was returned"}</span></div></>;
-    return <div className={`source-row ${pdf ? "is-pdf" : ""}`} key={source.id}>
-      {viewUrl ? <a className="source-main-link" href={viewUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${source.name} in a new tab`}>{details}</a> : <div className="source-main-link is-disabled">{details}</div>}
-      {pdf && <span className="pdf-badge">PDF</span>}
-      <div className="source-actions">{viewUrl && <a href={viewUrl} target="_blank" rel="noopener noreferrer"><OpenIcon size={14}/>Open</a>}{downloadUrl && <a href={downloadUrl} target="_blank" rel="noopener noreferrer" download><DownloadIcon size={14}/>Download</a>}</div>
-    </div>;
-  })}</div>;
+  return <div className="message-sources" aria-label="Supporting documents">
+    <span className="source-heading">Sources <span>{sources.length}</span></span>
+    <ol className="source-list">{sources.map((source, index) => {
+      const viewUrl = sourceViewUrl(source);
+      const downloadUrl = sourceDownloadUrl(source);
+      return <li className="source-row" key={source.id}>
+        <button type="button" className="source-main" onClick={() => onPreview(source)} aria-label={`Preview ${source.name}`}>
+          <span className="source-index" aria-hidden="true">{index + 1}</span>
+          <img className="source-file-icon" src={fileIconFor(source)} alt="" width="22" height="22"/>
+          <span className="source-copy"><strong>{source.name}</strong><span>{typeName(source)}{source.excerpt ? " · cited passage" : ""}</span></span>
+        </button>
+        <div className="source-actions">
+          {viewUrl && <a className="source-icon-button" href={viewUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${source.name} in a new tab`} title="Open"><OpenIcon size={15}/></a>}
+          {downloadUrl && <a className="source-icon-button" href={downloadUrl} target="_blank" rel="noopener noreferrer" download aria-label={`Download ${source.name}`} title="Download"><DownloadIcon size={15}/></a>}
+        </div>
+      </li>;
+    })}</ol>
+  </div>;
 }
 
 function nextQuestionPrompts(messages: ChatMessage[]) {
@@ -93,6 +115,9 @@ export function ChatView() {
   const [feedbackMessageId, setFeedbackMessageId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Record<string, "up" | "down">>({});
   const [toast, setToast] = useState("");
+  const [previewSource, setPreviewSource] = useState<SourceDocument | null>(null);
+  const closePreview = useCallback(() => setPreviewSource(null), []);
+  const warmupRef = useRef<Promise<DirectLineSession | null> | null>(null);
   const sessionRef = useRef<DirectLineSession | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -105,6 +130,8 @@ export function ChatView() {
     LEGACY_SESSION_KEYS.forEach((key) => sessionStorage.removeItem(key));
     try { const stored = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null") as unknown; if (validSession(stored)) sessionRef.current = stored; else clearPersistedSession(); }
     catch { clearPersistedSession(); sessionRef.current = null; }
+    // Start the Copilot Studio conversation in the background so the first question doesn't pay for it.
+    if (!sessionRef.current) warmupRef.current = startSession().catch(() => null);
     const onPreferences = (event: Event) => setPreferences((event as CustomEvent<AppPreferences>).detail);
     window.addEventListener(PREFERENCES_EVENT, onPreferences);
     setHydrated(true);
@@ -134,7 +161,7 @@ export function ChatView() {
   const hasStarted = messages.some((message) => message.role === "user");
 
   async function startSession() { const session = await createDirectLineSession(browserUserId()); sessionRef.current = session; persistSession(session); return session; }
-  function resetConversation() { abortRef.current?.abort(); recognitionRef.current?.stop(); sessionRef.current = null; clearPersistedSession(); sessionStorage.removeItem(MESSAGE_KEY); setMessages([welcome]); setInput(""); setWaiting(false); }
+  function resetConversation() { abortRef.current?.abort(); recognitionRef.current?.stop(); sessionRef.current = null; clearPersistedSession(); sessionStorage.removeItem(MESSAGE_KEY); setMessages([welcome]); setInput(""); setWaiting(false); warmupRef.current = startSession().catch(() => null); }
 
   function speakAnswer(text: string) {
     if (!preferences.readAnswersAloud || !("speechSynthesis" in window)) return;
@@ -159,6 +186,7 @@ export function ChatView() {
         englishQuestion = await translateText(value, preferences.language, "en");
       }
       let session = sessionRef.current;
+      if ((!session || !validSession(session)) && warmupRef.current) { session = await warmupRef.current; warmupRef.current = null; }
       if (!session || !validSession(session)) { sessionRef.current = null; clearPersistedSession(); session = await startSession(); }
       let answer;
       const reportProgress = (progress: { text: string; transport?: "websocket" | "polling" }) => { setProgressText(progress.text || "Finding the best answer…"); setTransport(progress.transport); };
@@ -222,23 +250,24 @@ export function ChatView() {
       <div className="welcome-logo-panel"><Image className="welcome-logo" src="/assets/ask-revantage-wordmark-full.png" alt="Ask Revantage. One Question. One Place. One Answer." width={900} height={237} priority/></div>
       <h1 className="welcome-heading"><span>Hey Shruti!</span><span>How can I help you today?</span></h1>
       <div className="welcome-prompts" aria-label="Suggested questions">{generalPrompts.map((prompt) => <button type="button" key={prompt} onClick={() => void submitQuestion(prompt)}>{prompt}</button>)}</div>
-      <form className="welcome-composer" onSubmit={onSubmit}><label className="sr-only" htmlFor="welcome-question">Ask a question</label><textarea ref={inputRef} id="welcome-question" autoFocus value={input} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="Ask about a Revantage policy or process…" rows={3}/><div className="welcome-composer-footer"><span>Enter to send · Shift + Enter for a new line</span>{composerButtons}</div></form>
+      <BorderBeam className="welcome-beam" size="md" colorVariant="colorful" strength={1} brightness={preferences.theme === "dark" ? 1.3 : 1.7} theme={preferences.theme} duration={input.trim() ? 2.2 : 3.4}><form className="welcome-composer" onSubmit={onSubmit}><label className="sr-only" htmlFor="welcome-question">Ask a question</label><textarea ref={inputRef} id="welcome-question" autoFocus value={input} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="Ask about a Revantage policy or process…" rows={3}/><div className="welcome-composer-footer"><span>Enter to send · Shift + Enter for a new line</span>{composerButtons}</div></form></BorderBeam>
       {voiceError && <p className="voice-error" role="status">{voiceError}</p>}
-    </div></div> : <div className="chat-widget chat-reveal">
-      <div className="chat-widget-header"><div className="bot-avatar"><BotIcon size={22}/></div><div className="chat-widget-title"><h2>Ask Revantage Bot</h2><p><span className="status-dot"/>Connected to Copilot Studio</p></div><button className="conversation-reset" type="button" onClick={resetConversation} disabled={waiting} title="Clear this chat and start a new Direct Line conversation"><RefreshIcon size={15}/>New conversation</button></div>
+    </div></div> : <div className="chat-beam chat-reveal"><div className="chat-widget">
+      <div className="chat-widget-header"><div className="bot-avatar bot-mark is-large" aria-hidden="true"><BotLogo size={28}/></div><div className="chat-widget-title"><h2>Ask Revantage Bot</h2><p><span className={`status-dot ${waiting ? "is-busy" : ""}`}/>{waiting ? "Thinking…" : "Connected to Copilot Studio"}</p></div><button className="conversation-reset" type="button" onClick={resetConversation} disabled={waiting} title="Clear this chat and start a new Direct Line conversation"><RefreshIcon size={15}/>New conversation</button></div>
       <div className="message-list" ref={scrollRef} aria-live="polite">
         {messages.map((message) => <article className={`message ${message.role}`} key={message.id}>
-          {message.role === "assistant" ? <div className="message-avatar bot"><BotIcon size={17}/></div> : <Image className="message-avatar" src="/assets/shruti-gupta-avatar.jpg" alt="Shruti Gupta" width={34} height={34}/>} 
-          <div className="message-content"><div className="message-name">{message.role === "assistant" ? "Ask Revantage Bot" : "Shruti Gupta"}</div><div className="message-bubble">{message.role === "assistant" ? <MarkdownMessage>{message.text}</MarkdownMessage> : message.text}</div>{message.sources && <SourceActions sources={message.sources}/>} {message.role === "assistant" && message.id !== "welcome" && <div className="message-feedback" aria-label="Rate this answer"><span>Was this helpful?</span><button type="button" className={feedback[message.id] === "up" ? "is-selected" : ""} onClick={() => void sendPositiveFeedback(message.id)} aria-label="Helpful"><ThumbUpIcon size={15}/></button><button type="button" className={feedback[message.id] === "down" ? "is-selected" : ""} onClick={() => setFeedbackMessageId(message.id)} aria-label="Not helpful"><ThumbDownIcon size={15}/></button></div>}</div>
+          {message.role === "assistant" ? <div className="message-avatar bot bot-mark" aria-hidden="true"><BotLogo size={22}/></div> : <Image className="message-avatar" src="/assets/shruti-gupta-avatar.jpg" alt="Shruti Gupta" width={34} height={34}/>} 
+          <div className="message-content"><div className="message-name">{message.role === "assistant" ? "Ask Revantage Bot" : "Shruti Gupta"}</div><div className="message-bubble">{message.role === "assistant" ? <MarkdownMessage>{message.text}</MarkdownMessage> : message.text}</div>{message.sources && <SourceActions sources={message.sources} onPreview={setPreviewSource}/>} {message.role === "assistant" && message.id !== "welcome" && <div className="message-feedback" aria-label="Rate this answer"><span>Was this helpful?</span><button type="button" className={feedback[message.id] === "up" ? "is-selected" : ""} onClick={() => void sendPositiveFeedback(message.id)} aria-label="Helpful"><ThumbUpIcon size={15}/></button><button type="button" className={feedback[message.id] === "down" ? "is-selected" : ""} onClick={() => setFeedbackMessageId(message.id)} aria-label="Not helpful"><ThumbDownIcon size={15}/></button></div>}</div>
         </article>)}
-        {waiting && <article className="message assistant waiting-message"><div className="message-avatar bot"><BotIcon size={17}/></div><div className="message-content"><div className="message-name">Ask Revantage Bot</div><div className="message-bubble loading-bubble"><span className="loader-orb" aria-hidden="true"/><span className="shimmer-text">{progressText}</span>{transport && <span className="transport-label">{transport === "websocket" ? "Live" : "Fallback"}</span>}</div>{preferences.announceProcessing && <span className="sr-only" role="status">{progressText}</span>}<p className="trivia"><strong>Did you know?</strong> {trivia[triviaIndex]}</p></div></article>}
+        {waiting && <article className="message assistant waiting-message"><div className="message-avatar orb-avatar"><ThinkingOrb state={orbStateFor(progressText, transport)} size={32} theme={preferences.theme === "dark" ? "dark" : "light"} aria-hidden="true"/></div><div className="message-content"><div className="message-name">Ask Revantage Bot</div><div className="thinking-line"><span className="shimmer-text">{progressText}</span></div>{preferences.announceProcessing && <span className="sr-only" role="status">{progressText}</span>}<p className="trivia"><strong>Did you know?</strong> {trivia[triviaIndex]}</p></div></article>}
         {!waiting && <div className="prompt-pills" aria-label="Suggested next questions"><span className="suggestion-label">Suggested next questions</span>{availablePrompts.map((prompt) => <button key={prompt} onClick={() => void submitQuestion(prompt)}>{prompt}</button>)}</div>}
       </div>
       <div className="quick-actions" aria-label="Employee actions"><span>Quick actions</span><button type="button" onClick={() => setActionKind("ticket")}><TicketIcon size={16}/>HR / IT ticket</button><button type="button" onClick={() => setActionKind("leave")}><CalendarIcon size={16}/>Apply for leave</button><button type="button" onClick={() => setActionKind("cab")}><CarIcon size={16}/>Book a cab</button></div>
-      <form className="composer" onSubmit={onSubmit}><label className="sr-only" htmlFor="question">Ask a question</label><textarea ref={inputRef} id="question" autoFocus value={input} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder={waiting ? "You can prepare your next question…" : "Ask about a Revantage policy or process…"} rows={1}/>{composerButtons}</form>
+      <div className="composer-beam"><form className="composer" onSubmit={onSubmit}><label className="sr-only" htmlFor="question">Ask a question</label><textarea ref={inputRef} id="question" autoFocus value={input} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder={waiting ? "You can prepare your next question…" : "Ask about a Revantage policy or process…"} rows={1}/>{composerButtons}</form></div>
       {voiceError && <p className="voice-error inline" role="status">{voiceError}</p>}
       <div className="chat-footer">Answers use available knowledge sources. Verify important decisions against the source document.</div>
-    </div>}
+    </div></div>}
+    {previewSource && <SourcePreview source={previewSource} onClose={closePreview}/>}
     {actionKind && <ActionModal kind={actionKind} onClose={() => setActionKind(null)} onComplete={completeAction}/>} 
     {feedbackMessageId && <FeedbackModal messageId={feedbackMessageId} onClose={() => setFeedbackMessageId(null)} onSubmitted={() => { setFeedback((current) => ({ ...current, [feedbackMessageId]: "down" })); setFeedbackMessageId(null); setToast("Thanks — your feedback was recorded."); }}/>} 
     {toast && <div className="toast" role="status">{toast}</div>}

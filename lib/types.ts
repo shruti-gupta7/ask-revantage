@@ -5,6 +5,7 @@ export type SourceDocument = {
   downloadUrl?: string;
   fileType?: string;
   location?: string;
+  excerpt?: string;
   lastSeenAt: string;
 };
 

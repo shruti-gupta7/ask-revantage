@@ -33,3 +33,30 @@ export const TicketIcon = (p: IconProps) => <Icon {...p}><path d="M3 7a2 2 0 0 0
 export const CalendarIcon = (p: IconProps) => <Icon {...p}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></Icon>;
 export const CarIcon = (p: IconProps) => <Icon {...p}><path d="m5 17-1 2v2M19 17l1 2v2M5 17h14M6 17a2 2 0 1 1 0-4 2 2 0 0 1 0 4M18 17a2 2 0 1 1 0-4 2 2 0 0 1 0 4M4 13l2-6h12l2 6M7 7l1-3h8l1 3"/></Icon>;
 export const SpeakerIcon = (p: IconProps) => <Icon {...p}><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18 6a8 8 0 0 1 0 12"/></Icon>;
+export const SlidersIcon = (p: IconProps) => <Icon {...p}><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></Icon>;
+export const BuildingIcon = (p: IconProps) => <Icon {...p}><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></Icon>;
+export const LaptopIcon = (p: IconProps) => <Icon {...p}><rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 19h20M9 19l.5-1.5h5L15 19"/></Icon>;
+export const PlaneIcon = (p: IconProps) => <Icon {...p}><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></Icon>;
+export const WalletIcon = (p: IconProps) => <Icon {...p}><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 11h-5a2 2 0 0 0 0 4h5z"/><path d="M3 7h16a2 2 0 0 1 2 2v2"/></Icon>;
+export const ShieldIcon = (p: IconProps) => <Icon {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></Icon>;
+export const GraduationIcon = (p: IconProps) => <Icon {...p}><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/></Icon>;
+export const CopyIcon = (p: IconProps) => <Icon {...p}><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></Icon>;
+export const ContactIcon = (p: IconProps) => <Icon {...p}><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M15 9h3M15 13h3"/></Icon>;
+export const SparkleIcon = (p: IconProps) => <Icon {...p}><path d="M12 3c.4 3.6 1.9 6.1 5.5 7.2L21 11l-3.5.8C13.9 12.9 12.4 15.4 12 19c-.4-3.6-1.9-6.1-5.5-7.2L3 11l3.5-.8C10.1 9.1 11.6 6.6 12 3z" fill="currentColor" stroke="none"/><path d="M19 3v3M17.5 4.5h3M5 17v3M3.5 18.5h3"/></Icon>;
+export const BrainIcon = (p: IconProps) => <Icon {...p}><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4M17.6 6.5a3 3 0 0 0 .4-1.4M6.003 5.125A3 3 0 0 0 6.4 6.5M3.48 10.9a4 4 0 0 1 .52-.4M20 10.5a4 4 0 0 1 .52.4M6 18a4 4 0 0 1-1.97-.52M19.97 17.48A4 4 0 0 1 18 18"/></Icon>;
+export function BotLogo({ size = 20 }: { size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <path d="M12 3.4v2.3" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round"/>
+    <circle cx="12" cy="2.6" r="1.5" fill="#7dccc7"/>
+    <rect x="1.8" y="10.2" width="2.2" height="4.6" rx="1.1" fill="#ffffff" opacity=".85"/>
+    <rect x="20" y="10.2" width="2.2" height="4.6" rx="1.1" fill="#ffffff" opacity=".85"/>
+    <rect x="4.2" y="5.6" width="15.6" height="14" rx="4.6" fill="#ffffff"/>
+    <rect x="6.4" y="8.4" width="11.2" height="6.4" rx="3.2" fill="var(--bot-visor, #031730)"/>
+    <circle cx="9.6" cy="11.6" r="1.35" fill="#7dccc7"/>
+    <circle cx="14.4" cy="11.6" r="1.35" fill="#7dccc7"/>
+    <path d="M10 17.1h4" stroke="var(--bot-visor, #031730)" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>;
+}
+export const MoreIcon = (p: IconProps) => <Icon {...p}><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></Icon>;
+export const PencilIcon = (p: IconProps) => <Icon {...p}><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></Icon>;
+export const TrashIcon = (p: IconProps) => <Icon {...p}><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></Icon>;

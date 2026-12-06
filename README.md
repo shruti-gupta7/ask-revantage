@@ -2,7 +2,7 @@
 
 Ask Revantage is a responsive internal knowledge-assistant prototype built with Next.js and Microsoft Copilot Studio. Phase 3 preserves the complete working Phase 2 experience and adds production-readiness hooks for Teams, governed knowledge sources, centralized telemetry, multilingual operation, accessibility, diagnostics, abuse protection, and deployment operations.
 
-> All People Directory records, addresses, knowledge PDFs, connector saves, and unconfigured action results are fictional demonstration data. A simulated connector never claims that ingestion occurred.
+> Knowledge PDFs, connector saves, and unconfigured action results are fictional demonstration data. Contact Directory team inboxes are listed in `components/contact-view.tsx`; confirm them before release. A simulated connector never claims that ingestion occurred.
 
 ## What remains working from Phase 2
 
@@ -13,7 +13,7 @@ Ask Revantage is a responsive internal knowledge-assistant prototype built with 
 - Free browser translation bridge for English, Hindi, French, German, Japanese, and Mandarin while Copilot Studio remains English-only.
 - Accessibility preferences, read aloud, high contrast, text sizing, dyslexia-friendly typography, light/dark themes, and responsive navigation.
 - Feedback modal and review/confirm flows for HR/IT tickets, leave, and cab requests, with server-only Power Automate webhook options and clearly labelled simulated fallbacks.
-- People Directory, Admin connector forms, source icons, distinct fictional avatars, Open Graph metadata, favicon, and responsive Revantage design.
+- Contact Directory (team inboxes at `/contact`), Admin connector forms, source icons, Open Graph metadata, favicon, and responsive Revantage design.
 
 ## Phase 3 additions
 

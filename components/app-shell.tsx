@@ -4,21 +4,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookIcon, CloseIcon, MenuIcon, MessageIcon, MoonIcon, PanelIcon, PeopleIcon, SettingsIcon, SunIcon } from "@/components/icons";
+import { BrainIcon, CloseIcon, MenuIcon, MessageIcon, ContactIcon, MoonIcon, PanelIcon, SettingsIcon, SlidersIcon, SunIcon } from "@/components/icons";
 import { applyPreferences, PREFERENCES_EVENT, readPreferences, savePreferences } from "@/lib/preferences";
 import type { AppPreferences } from "@/lib/preferences";
 
 const navigation = [
   { href: "/", label: "Ask", icon: MessageIcon },
-  { href: "/knowledge", label: "Knowledge Library", icon: BookIcon },
-  { href: "/people", label: "People Directory", icon: PeopleIcon },
+  { href: "/knowledge", label: "Knowledge Library", icon: BrainIcon },
+  { href: "/contact", label: "Contact Directory", icon: ContactIcon },
   { href: "/admin", label: "Admin Dashboard", icon: SettingsIcon },
-  { href: "/settings", label: "App Settings", icon: PanelIcon },
+  { href: "/settings", label: "App Settings", icon: SlidersIcon },
 ];
 
 function titleFor(pathname: string) {
   if (pathname.startsWith("/knowledge")) return "Knowledge Library";
-  if (pathname.startsWith("/people") || pathname.startsWith("/support")) return "People Directory";
+  if (pathname.startsWith("/contact") || pathname.startsWith("/people") || pathname.startsWith("/support")) return "Contact Directory";
   if (pathname.startsWith("/admin")) return "Admin Dashboard";
   if (pathname.startsWith("/settings")) return "App Settings";
   return "Ask Revantage";
@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="nav-label">Workspace</div>
       <nav className="primary-nav" aria-label="Primary navigation">
         {navigation.map(({ href, label, icon: NavIcon }) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/people" && pathname.startsWith("/support"));
+          const active = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/contact" && (pathname.startsWith("/people") || pathname.startsWith("/support")));
           return <Link key={href} href={href} className={`nav-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined} onClick={() => setMobileOpen(false)}>
             <span className="nav-icon"><NavIcon size={19}/></span><span className="nav-text">{label}</span>
           </Link>;

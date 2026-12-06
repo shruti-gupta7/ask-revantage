@@ -211,6 +211,8 @@ export async function askCopilot(
   const candidates = new Map<string, string>();
   let candidateAt = 0;
   let explicitFinal = false;
+  let turnComplete = false;
+  let shortReply = "";
   let sources: SourceDocument[] = [];
   let transientFailures = 0;
   let lastPollAt = 0;
@@ -228,6 +230,8 @@ export async function askCopilot(
       if (seenSnapshots.get(snapshotKey) === value) continue;
       seenSnapshots.set(snapshotKey, value);
       sources = mergeSourceDocuments([...sources, ...extractSourcesFromActivity({ ...activity, text: value || activity.text })]);
+      // Copilot Studio ends every turn with a turn.complete event; answer immediately instead of waiting for a quiet period.
+      if (activity.type === "event" && activity.name === "turn.complete") { turnComplete = true; continue; }
       if (activity.type !== "message" || !value) continue;
       if (isProgressActivity(activity, value)) {
         // A progress activity means the turn is still active. If a substantive
@@ -237,7 +241,7 @@ export async function askCopilot(
         onProgress?.({ stage: "progress", text: value.length > 110 ? `${value.slice(0, 107)}…` : value, transport: "websocket" });
         continue;
       }
-      if (value.length < 24) continue;
+      if (value.length < 24) { shortReply = value; continue; }
       candidates.set(activity.id || `message-${candidates.size}`, value);
       candidateAt = Date.now();
       explicitFinal = explicitFinal || isExplicitFinal(activity);
@@ -252,7 +256,9 @@ export async function askCopilot(
     while (Date.now() < deadline) {
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       const candidate = combinedCandidate();
-      if (candidate && ((explicitFinal && Date.now() - candidateAt >= 700) || Date.now() - candidateAt >= FINAL_QUIET_MS)) return { text: candidate, sources, session };
+      if (candidate && (turnComplete || (explicitFinal && Date.now() - candidateAt >= 700) || Date.now() - candidateAt >= FINAL_QUIET_MS)) return { text: candidate, sources, session };
+
+      if (!candidate && turnComplete && shortReply) return { text: shortReply, sources, session };
 
       if (stream.closed && !reconnectAttempted && !candidate) {
         reconnectAttempted = true;

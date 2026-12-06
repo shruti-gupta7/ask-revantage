@@ -1,4 +1,5 @@
 import type { SourceDocument } from "@/lib/types";
+import knowledgeFiles from "@/data/knowledge-manifest.json";
 
 type LinkableSource = Pick<SourceDocument, "name" | "url">;
 type DownloadableSource = Pick<SourceDocument, "name" | "url" | "downloadUrl">;
@@ -51,12 +52,33 @@ function normalizedDocumentName(value: string) {
   }
 }
 
+const stemOf = (value: string) => value.replace(/\.[a-z0-9]+$/i, "");
+const knowledgePath = (file: string) => `/knowledge/${encodeURIComponent(file)}`;
+
+/** A file with this exact name in public/knowledge (listed in data/knowledge-manifest.json). */
+export function knowledgeFileUrl(name: string | undefined) {
+  if (!name) return undefined;
+  const normalized = normalizedDocumentName(name);
+  const file = (knowledgeFiles as string[]).find((entry) => normalizedDocumentName(entry) === normalized);
+  return file ? knowledgePath(file) : undefined;
+}
+
+/** A PDF copy (same name, .pdf) that browsers can show in a tab, for Office files. */
+function knowledgePdfTwin(name: string) {
+  const stem = stemOf(normalizedDocumentName(name));
+  const file = (knowledgeFiles as string[]).find((entry) => /\.pdf$/i.test(entry) && stemOf(normalizedDocumentName(entry)) === stem);
+  return file ? knowledgePath(file) : undefined;
+}
+
 export function localKnowledgeUrl(name: string | undefined) {
   if (!name) return undefined;
   const normalized = normalizedDocumentName(name);
-  return LOCAL_KNOWLEDGE_DOCUMENTS.find((document) =>
-    document.aliases.some((alias) => normalizedDocumentName(alias) === normalized),
+  const alias = LOCAL_KNOWLEDGE_DOCUMENTS.find((document) =>
+    document.aliases.some((entry) => normalizedDocumentName(entry) === normalized),
   )?.path;
+  if (alias) return alias;
+  if (!/\.pdf$/i.test(normalized)) { const twin = knowledgePdfTwin(name); if (twin) return twin; }
+  return knowledgeFileUrl(name);
 }
 
 /** Accept only browser-safe document URLs. Copilot-provided URLs are preserved verbatim. */
@@ -94,6 +116,8 @@ export function sourceViewUrl(source: LinkableSource) {
 export function sourceDownloadUrl(source: DownloadableSource) {
   const explicit = usableSourceUrl(source.downloadUrl);
   if (explicit) return explicit;
+  const original = knowledgeFileUrl(source.name);
+  if (original) return original;
   const viewUrl = sourceViewUrl(source);
   if (!viewUrl) return undefined;
   try {
