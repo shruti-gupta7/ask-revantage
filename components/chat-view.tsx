@@ -6,7 +6,7 @@ import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
 import { ActionModal } from "@/components/action-modal";
 import type { ActionKind } from "@/components/action-modal";
 import { FeedbackModal } from "@/components/feedback-modal";
-import { CalendarIcon, CarIcon, CloseIcon, DownloadIcon, MicIcon, OpenIcon, RefreshIcon, SendIcon, ThumbDownIcon, ThumbUpIcon, TicketIcon, BotLogo } from "@/components/icons";
+import { CloseIcon, DownloadIcon, MicIcon, OpenIcon, RefreshIcon, SendIcon, ThumbDownIcon, ThumbUpIcon, BotLogo } from "@/components/icons";
 import { MarkdownMessage } from "@/components/markdown-message";
 import { SourcePreview, typeName } from "@/components/source-preview";
 import { BorderBeam } from "border-beam";
@@ -262,7 +262,6 @@ export function ChatView() {
         {waiting && <article className="message assistant waiting-message"><div className="message-avatar orb-avatar"><ThinkingOrb state={orbStateFor(progressText, transport)} size={32} theme={preferences.theme === "dark" ? "dark" : "light"} aria-hidden="true"/></div><div className="message-content"><div className="message-name">Ask Revantage Bot</div><div className="thinking-line"><span className="shimmer-text">{progressText}</span></div>{preferences.announceProcessing && <span className="sr-only" role="status">{progressText}</span>}<p className="trivia"><strong>Did you know?</strong> {trivia[triviaIndex]}</p></div></article>}
         {!waiting && <div className="prompt-pills" aria-label="Suggested next questions"><span className="suggestion-label">Suggested next questions</span>{availablePrompts.map((prompt) => <button key={prompt} onClick={() => void submitQuestion(prompt)}>{prompt}</button>)}</div>}
       </div>
-      <div className="quick-actions" aria-label="Employee actions"><span>Quick actions</span><button type="button" onClick={() => setActionKind("ticket")}><TicketIcon size={16}/>HR / IT ticket</button><button type="button" onClick={() => setActionKind("leave")}><CalendarIcon size={16}/>Apply for leave</button><button type="button" onClick={() => setActionKind("cab")}><CarIcon size={16}/>Book a cab</button></div>
       <div className="composer-beam"><form className="composer" onSubmit={onSubmit}><label className="sr-only" htmlFor="question">Ask a question</label><textarea ref={inputRef} id="question" autoFocus value={input} onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder={waiting ? "You can prepare your next question…" : "Ask about a Revantage policy or process…"} rows={1}/>{composerButtons}</form></div>
       {voiceError && <p className="voice-error inline" role="status">{voiceError}</p>}
       <div className="chat-footer">Answers use available knowledge sources. Verify important decisions against the source document.</div>
